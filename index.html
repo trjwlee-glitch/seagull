@@ -858,7 +858,7 @@ slowT=setTimeout(()=>{$('slow').style.display='block';},3500);
 }else{$('load').style.display='none';$('slow').style.display='none';}
 }
 
-const CLIENT_VER='12-16-놀이대결',SRV_VER='12-15-깃허브',SRV_OK=v=>v===SRV_VER;
+const CLIENT_VER='12-16-팻말',SRV_VER='12-15-깃허브',SRV_OK=v=>v===SRV_VER;
 function verWarn(fn,msg){const b=$('jsErr');b.style.display='block';const sv=(typeof D!=='undefined'&&D&&D.ver)||'?';
 b.innerHTML='⚠️ <b>Code.gs가 예전 버전이에요</b><br><span style="font-size:16px">Code.gs와 Index <b>두 파일 모두</b> 새 것으로 바꾸고 💾 저장한 뒤<br><b>배포 관리 → ✏️ → 버전: 새 버전</b>으로 배포해 주세요</span>'
 +'<div style="font-size:13px;margin-top:6px;color:#555;text-align:left">🔎 선생님 확인용 · 서버(Code.gs): <b>'+esc(String(sv))+'</b> / 화면(Index): <b>'+CLIENT_VER+'</b>'+(fn?' · 없는 기능: <b>'+esc(fn)+'</b>':'')+(msg?'<br>'+esc(String(msg).slice(0,160)):'')+'</div>';window.scrollTo(0,0);}
@@ -4464,11 +4464,11 @@ const html=`<div style="font-weight:900;font-size:17px;text-align:center">⚔️
 if(!el){box.insertAdjacentHTML('afterbegin',`<div id="duFin" class="card" style="background:#f3f0ff;padding:8px;text-align:left;margin-bottom:6px"></div>`);el=$('duFin');}el.innerHTML=html;if(all){const h=$('duHud');if(h)h.remove();if(me===1)try{sfx('fanfare');}catch(e){}if(!DU.rk){DU.rk=1;call('expRank',ME.num,String(R.k).replace(/^m_/,'mini_').replace(/^r_/,'')).then(X=>{const o=$('rkBox');if(o)o.outerHTML=rkHtml(X);}).catch(()=>{});}}}
 async function duAgain(){const k=DU&&DU.room&&DU.room.k,mates=DU&&DU.room?DU.room.players.filter(p=>p.num!==ME.num).map(p=>p.num):[];duStop();try{jobClose();}catch(e){}$('whoOv').classList.remove('on');await openDuel(k);for(const n of mates){try{await duInvite(n);}catch(e){}}}
 
-setInterval(async()=>{if(!ME||ME.guest||document.hidden||DU||JG&&!JG.end||PIL)return;let v=null;try{v=await call('duelInbox',ME.num);}catch(e){return;}if(!v||load('dinvSeen')===v.code+v.at)return;store('dinvSeen',v.code+v.at);const g=duG(v.k);
+let DU_NOINBOX=0;setInterval(async()=>{if(DU_NOINBOX||!ME||ME.guest||document.hidden||DU||JG&&!JG.end||PIL)return;let v=null;try{v=await callQuiet('duelInbox',ME.num);}catch(e){if(/없는 기능/.test(String(e&&e.message||e)))DU_NOINBOX=1;return;}if(!v||load('dinvSeen')===v.code+v.at)return;store('dinvSeen',v.code+v.at);const g=duG(v.k);
 $('jobOv').classList.add('on');JG=null;$('jobBox').innerHTML=`<div style="font-size:60px">⚔️${g[1]}</div><div class="h">${esc(v.by)}이(가) 대결에 초대했어요!</div><div style="font-size:18px">${g[2]} · 방 번호 <b>${v.code}</b></div><button class="btn" onclick="jobClose();duJoin('${v.code}')">⚔️ 참가하기</button><button class="btn gr" onclick="jobClose()">다음에</button>`;sfx('pop');},10000);
 
 let ELEC=null,elPl=null;
-async function elecGet(){try{ELEC=await call('getElec',ME.num);ELEC.got=Date.now();}catch(e){}elecChip();return ELEC;}
+async function elecGet(){try{ELEC=await callQuiet('getElec',ME.num);ELEC.got=Date.now();}catch(e){}elecChip();return ELEC;}
 const elLeft=t=>Math.max(0,Math.ceil((t-(ELEC.now||Date.now())-(Date.now()-(ELEC.got||Date.now())))/60000));
 async function openElec(){if(!ME||ME.guest)return gateNudge&&gateNudge();await elecGet();if(!ELEC)return toast('잠깐 뒤에 다시');elDraw();$('whoOv').classList.add('on');sfx('pop');}
 function elDraw(){const E=ELEC,cand=c=>`<div style="flex:1;min-width:120px;background:#fff;border-radius:16px;padding:8px;box-shadow:0 3px 0 #0002"><div style="font-size:40px">🙋</div><b style="font-size:17px">${esc(c.name)}</b><div style="font-size:14px;margin:4px 0">${c.pledge}</div>${c.votes!==null&&c.votes!==undefined?`<div style="font-weight:900">🗳️ ${c.votes}표</div>`:''}${E.st==='vote'&&!E.myVote?`<button class="ib" style="background:#ffd43b" onclick="elVote(${c.num})">🗳️ 투표</button>`:E.myVote===c.num?'<div>✅ 내 표</div>':''}</div>`;
@@ -4493,8 +4493,8 @@ const PJ3B={apartment:[-31,-30],newtown:[-30,-22],subway:[4,-28],bike:[0,-3],rec
 const PJ_INFO={bus:['🚌','마을 버스',300],lamp:['💡','가로등 길',150],fountain:['⛲','분수 광장',200],festival:['🎪','마을 축제',200],apartment:['🏢','공공 아파트',350],newtown:['🏘️','신도시',300],subway:['🚇','지하철역',450],bike:['🚲','자전거 도로',200],recycle:['♻️','재활용 센터',300],cctv:['📹','방범 CCTV',250],crosswalk:['🚸','안전한 횡단보도',150],park:['🌳','공원·놀이터',250],ground:['⚽','마을 운동장',300],gym:['🏀','실내 체육관',500],library:['📚','마을 도서관',400],school:['🏫','교실 리모델링',450],clinic:['🏥','마을 보건소',350]};
 const CCTV_SPOTS=[[-7,-12],[2.4,-8],[-17,-2.4],[15,-2.4],[2.4,-20],[-26,-14],[30,-12],[-10,-36],[24,-30],[40,-6],[-30,-6],[10,-40]];
 function cctvN(){try{const V=CY&&CY.villages&&CY.villages[(CY.myV||ME.cls)-1];return((V&&V.built)||(ME&&ME.built)||[]).filter(x=>x==='cctv').length;}catch(e){return 0;}}
-function pjSign(g,id,y){const I=PJ_INFO[id]||['🏗️',id,0],s=labelSprite(`💰 우리 세금 🐟${I[2]} → ${I[0]} ${I[1]}`,3.4);s.userData.keep=1;s.userData.nm=1;s.position.set(0,y,0);g.add(s);
-const c=emojiSprite('🪙',.8);g.add(c);VSPIN.push([t=>{c.position.set(Math.sin(t*1.5)*1.2,y+1.1+Math.abs(Math.sin(t*3))*.3,Math.cos(t*1.5)*1.2);c.material.rotation=t*2;},'fn']);}
+function pjSign(g,id,y){const I=PJ_INFO[id]||['🏗️',id,0],s=labelSprite(`💰 세금 🐟${I[2]} → ${I[0]} ${I[1]}`,2.8);s.position.set(0,y,0);g.add(s);
+}
 function built3D(G,built){const cnt={};built.forEach(id=>cnt[id]=(cnt[id]||0)+1);
 Object.keys(cnt).forEach(id=>{const p=PJ3B[id];if(!p)return;const g=new THREE.Group();g.position.set(p[0],.3,p[1]);g.userData.pj=id;G.add(g);let sy=4;
 if(id==='apartment'){[[0,0,9],[2.6,.4,7],[-2.6,.4,8]].forEach(([x,z,hh],i)=>{mAdd(BOX(2.2,hh,2.2),MS([0xdfe7ef,0xf4e2c4,0xc9e4b4][i]),x,hh/2,z,g);for(let f=1;f<hh-.5;f+=1.1)mAdd(BOX(1.8,.35,.05),MS(0xbfe6ff,{emissive:0x335577,emissiveIntensity:.25}),x,f,z+1.13,g);});sy=10.8;}
