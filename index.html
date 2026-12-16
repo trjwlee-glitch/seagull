@@ -858,7 +858,7 @@ slowT=setTimeout(()=>{$('slow').style.display='block';},3500);
 }else{$('load').style.display='none';$('slow').style.display='none';}
 }
 
-const CLIENT_VER='12-16-블록',SRV_VER='12-16-서버',SRV_OK=v=>v===SRV_VER;
+const CLIENT_VER='12-16-가벼움',SRV_VER='12-16-서버',SRV_OK=v=>v===SRV_VER;
 function verWarn(fn,msg){const b=$('jsErr');b.style.display='block';const sv=(typeof D!=='undefined'&&D&&D.ver)||'?';
 b.innerHTML='⚠️ <b>Code.gs가 예전 버전이에요</b><br><span style="font-size:16px">Code.gs와 Index <b>두 파일 모두</b> 새 것으로 바꾸고 💾 저장한 뒤<br><b>배포 관리 → ✏️ → 버전: 새 버전</b>으로 배포해 주세요</span>'
 +'<div style="font-size:13px;margin-top:6px;color:#555;text-align:left">🔎 선생님 확인용 · 서버(Code.gs): <b>'+esc(String(sv))+'</b> / 화면(Index): <b>'+CLIENT_VER+'</b>'+(fn?' · 없는 기능: <b>'+esc(fn)+'</b>':'')+(msg?'<br>'+esc(String(msg).slice(0,160)):'')+'</div>';window.scrollTo(0,0);}
@@ -1879,8 +1879,9 @@ function waveY(x,z,t){return Math.sin(x*.5+t*1.4)*.12+Math.cos(z*.7+t)*.09-.1;}
 let WX={};
 const WX_ORDER=['sun','cloud','sunset','night','sun','rain','fog','cloud'];
 let wxForce=null;
-function clevWx(){try{const E=CY&&CY.village&&CY.village.clev;if(E&&E.mega&&CY.v===CY.myV){if(!E.hitDone||(!E.safe&&!E.repaired))return'storm';return null;}if(!E||E.paid||!(E.dmg>0)||CY.v!==CY.myV)return null;return{sea:'storm',flood:'flood',snow:'snow',cold:'cold',heat:'heat',drought:'dry'}[E.dz]||null;}catch(e){return null;}}
-function baseWx(){return WX_ORDER[Math.floor(Date.now()/600000)%WX_ORDER.length];}
+
+function clevWx(){try{const E=CY&&CY.village&&CY.village.clev;if(E&&E.mega&&CY.v===CY.myV&&!E.hitDone)return'storm';return null;}catch(e){return null;}}
+function baseWx(){return'sun';}
 function dryRain(E){return E&&E.dz==='drought'&&baseWx()==='rain';}
 function weatherNow(){const E=CY&&CY.village&&CY.village.clev;return wxForce||(dryRain(E)?'rain':clevWx())||baseWx();}
 function wxCycle(){const ks=Object.keys(WX),cur=weatherNow();wxForce=ks[(ks.indexOf(cur)+1)%ks.length];sfx('tap');wxSlots();toast(`${(WX[wxForce]||{}).name} (내 화면에서만 미리 보기)`);}
@@ -2278,7 +2279,8 @@ m.material=M;
 }
 
 function MS(c,o){return new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6},o||{}));}
-function mAdd(geo,mat,x,y,z,par){const m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);if(!geo.boundingSphere)geo.computeBoundingSphere();m.castShadow=geo.boundingSphere.radius>.45;m.receiveShadow=true;try{texApply(m);}catch(e){}par.add(m);return m;}
+let ANCH=null,ANCH_ON=false,ANCH_LITE=true;const PTR={x:-9999,y:-9999,t:0},MOVE_R2=270*270,MOVE_MS=4500;
+function mAdd(geo,mat,x,y,z,par){if(ANCH_ON)ANCH=par;const m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);if(!geo.boundingSphere)geo.computeBoundingSphere();m.castShadow=geo.boundingSphere.radius>.45;m.receiveShadow=true;try{texApply(m);}catch(e){}par.add(m);return m;}
 const SPH=(r,a,b)=>new THREE.SphereGeometry(r,a||24,b||18),BOX=(a,b,c)=>new THREE.BoxGeometry(a,b,c);
 
 function mkCat(happy){
@@ -3040,7 +3042,7 @@ $('cChest').textContent='🧸 장난감 상자 보기';$('cChest').onclick=()=>{
 async function tySell(id,got,price){if(!confirm(`🐟${price}에 산 장난감을 🐟${got}에 되팔까요?\n(🐟${price-got}는 사라져요)`))return;TY=await call('sellToy',ME.num,id);ME.fish=TY.fish;sfx('coins');toast(`🐟${got}를 돌려받았어요. 🐟${price-got}는 사라졌어요 😢`);drawToys();}
 
 let BK=null,bkTab='save',bkProd='tree',bkAmt=50;
-async function openBank(){try{store('seen_bank'+ME.num,'1');}catch(e){}BK=await getFast('getBank',ME.num);ME.fish=BK.fish;go('bankScr');drawBank();window.scrollTo(0,0);}
+async function openBank(){LN=null;try{store('seen_bank'+ME.num,'1');}catch(e){}BK=await getFast('getBank',ME.num);ME.fish=BK.fish;go('bankScr');drawBank();window.scrollTo(0,0);}
 function bkDayTxt(ms){const d=BK.day,n=ms/d;if(d<86400000)return n>=1?`${Math.ceil(n)}일(시연 ${Math.ceil(ms/60000)}분)`:`${Math.max(1,Math.ceil(ms/60000))}분`;return n>=1?`${Math.ceil(n)}일`:`${Math.max(1,Math.ceil(ms/3600000))}시간`;}
 function bkRate(p,q){return p.rate+BK.zoneUp+(q?BK.quizUp:0);}
 function drawBank(){const B=$('bkBody');$('bkFish').textContent='🐟 '+BK.fish;
@@ -3050,8 +3052,26 @@ const top=`<div class="card" style="background:linear-gradient(135deg,#fff7d6,#f
 <div><div style="font-size:40px">🐷</div><div class="small">저축 중</div><b style="font-size:20px">🐟 ${BK.saving}</b></div>
 <div><div style="font-size:40px">💰</div><div class="small">받은 이자</div><b style="font-size:20px;color:#1f8a50">+${BK.earned}</b></div></div>
 ${BK.day<86400000?`<div class="small c" style="margin-top:4px">⏱️ 선생님 시연 모드: 은행의 하루 = ${Math.round(BK.day/60000)}분</div>`:''}</div>
-<div style="display:flex;gap:6px;margin:8px 0">${[['save','💰 저축'],['ins','🛡️ 보험'],['learn','💡 경제 교실']].map(([k,n])=>`<button class="ib" style="flex:1;font-size:17px;${bkTab===k?'background:#ffe7b8;outline:3px solid #ff8a3d':''}" onclick="bkTab='${k}';drawBank()">${n}</button>`).join('')}</div>`;
-B.innerHTML=top+(bkTab==='save'?bkSave():bkTab==='ins'?bkIns():bkLearn());}
+<div style="display:flex;gap:6px;margin:8px 0">${[['save','💰 저축'],['loan','🤝 대출'],['ins','🛡️ 보험'],['learn','💡 경제 교실']].map(([k,n])=>`<button class="ib" style="flex:1;font-size:16px;${bkTab===k?'background:#ffe7b8;outline:3px solid #ff8a3d':''}" onclick="bkTab='${k}';drawBank()">${n}</button>`).join('')}</div>`;
+B.innerHTML=top+(bkTab==='save'?bkSave():bkTab==='loan'?bkLoan():bkTab==='ins'?bkIns():bkLearn());}
+
+let LN=null,lnProd='small',lnAmt=50;
+function bkLoan(){if(!LN){callQuiet('getLoan',ME.num).then(r=>{LN=r;if(bkTab==='loan')drawBank();}).catch(e=>{LN={err:String(e&&e.message||e)};if(bkTab==='loan')drawBank();});return'<div class="card c">⏳</div>';}
+if(LN.err)return`<div class="card c">🔧 대출은 선생님이 Code.gs를 새로 배포하면 열려요</div>`;
+const A=LN.act,cr=LN.credit,dd=ms=>bkDayTxt(Math.abs(ms));
+if(A)return`<div class="card" style="background:${A.over?'#ffe3e3':'#e7f5ff'};text-align:center"><div style="font-size:46px">${A.icon}</div><b style="font-size:19px">${A.name} · 빌린 🐟${A.amt}</b>
+<div style="display:flex;justify-content:center;gap:6px;align-items:flex-end;margin:10px 0;font-weight:800"><div><div style="width:46px;height:70px;background:#74c0fc;border-radius:8px"></div>원금 ${A.amt}</div><div style="font-size:24px">+</div><div><div style="width:46px;height:${Math.max(10,70*A.int/A.amt)}px;background:#ffa94d;border-radius:8px"></div>이자 ${A.int}</div>${A.late?`<div style="font-size:24px">+</div><div><div style="width:46px;height:${Math.max(10,70*A.late/A.amt)}px;background:#ff6b6b;border-radius:8px"></div>연체료 ${A.late}</div>`:''}</div>
+<div style="font-size:20px;font-weight:900">갚을 돈 🐟${A.owe}</div><div style="font-size:16px;margin:4px 0">${A.over?`😰 기한이 ${dd(LN.now-A.due)} 지났어요! 하루마다 연체료가 붙어요`:`⏳ ${dd(A.due-LN.now)} 안에 갚아요`}</div>
+<button class="btn" ${LN.fish<A.owe?'style="opacity:.5"':''} onclick="lnRepay('${A.id}')">💸 갚기 (내 지갑 🐟${LN.fish})</button></div>${lnHelp()}`;
+const P=LN.prods.find(p=>p.id===lnProd)||LN.prods[0],int=Math.max(1,Math.ceil(lnAmt*P.rate));lnAmt=Math.min(Math.max(10,lnAmt),P.max||10);
+return`<div class="card c" style="background:#f8f9fa">🪪 내 신용 등급: <b style="font-size:18px">${cr.name}</b><div class="small">${cr.why} · 제때 갚으면 좋아져요</div></div>
+<div class="h c">① 대출 고르기</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${LN.prods.map(p=>`<button onclick="lnProd='${p.id}';drawBank()" ${p.max?'':'disabled'} style="border-radius:16px;padding:8px;background:${lnProd===p.id?'#fff3c4':'#fff'};border:3px solid ${lnProd===p.id?'#e0a800':'#e3e8ef'};${p.max?'':'opacity:.4'}"><div style="font-size:34px">${p.icon}</div><b>${p.name}</b><div class="small">최대 🐟${p.max||'—'} · ${p.days}일</div><div style="color:#e8590c;font-size:18px"><b>이자 ${Math.round(p.rate*100)}%</b></div></button>`).join('')}</div>
+<div class="h c" style="margin-top:8px">② 얼마나 빌릴까?</div><div style="display:flex;align-items:center;justify-content:center;gap:8px"><button class="ib" onclick="lnAmt-=10;drawBank()">－10</button><b style="font-size:30px;min-width:96px;text-align:center">🐟 ${lnAmt}</b><button class="ib" onclick="lnAmt+=10;drawBank()">＋10</button></div>
+<div class="card c" style="background:#fff9db;font-size:17px;margin-top:6px">지금 🐟<b>${lnAmt}</b> 빌리면 → <b>${P.days}일</b> 뒤에 🐟<b style="color:#e8590c">${lnAmt+int}</b> 갚아요<div class="small">(원금 ${lnAmt} + 이자 ${int}) · 늦으면 하루마다 연체료 +${Math.ceil(lnAmt*LN.late)}</div></div>
+<button class="btn" onclick="lnTake()">🤝 빌리기</button>${lnHelp()}`;}
+function lnHelp(){return`<div class="card" style="font-size:14px;line-height:1.6;text-align:left;background:#f3f0ff">💡 <b>대출이란?</b> 은행에서 돈을 빌리고, 빌려 쓴 값(이자)을 더해서 갚는 거예요.<br>🪪 제때 갚으면 신용 등급이 좋아지고, 늦게 갚으면 큰 대출을 못 받아요.${(LN.hist||[]).length?`<br>📜 지난 대출: ${LN.hist.map(h=>`🐟${h.amt}→${h.paid}${h.late?'😰':'✅'}`).join(' · ')}`:''}</div>`;}
+async function lnTake(){try{LN=await call('loanTake',ME.num,lnProd,lnAmt);ME.fish=LN.fish;BK.fish=LN.fish;sfx('coin');toast(`🤝 🐟${lnAmt}를 빌렸어요! 기한 안에 갚아요`);drawBank();}catch(e){toast(e.message||'다시 해 봐요');}}
+async function lnRepay(id){try{LN=await call('loanRepay',ME.num,id);ME.fish=LN.fish;BK.fish=LN.fish;sfx('fanfare');toast('💸 다 갚았어요! 🪪 신용 등급을 확인해요');drawBank();}catch(e){toast(e.message||'다시 해 봐요');}}
 function bkSave(){const p=BK.prods.find(x=>x.id===bkProd)||BK.prods[0],r1=bkRate(p,false),r2=bkRate(p,true),get=a=>Math.max(1,Math.floor(a*r2+1e-6));
 const act=BK.deps.filter(d=>d.st==='wait').length,maxA=Math.min(BK.max,BK.fish);
 const bar=(a,b,c)=>`<div style="display:flex;align-items:flex-end;gap:14px;justify-content:center;height:110px;margin:6px 0">
@@ -4417,12 +4437,13 @@ async function hdSave(){try{CY=await call('saveHomeDesign',ME.num,HD.d);sfx('ham
 async function hdFloor(){try{CY=await call('buildFloor',ME.num,'main');ME.fish=CY.fish;HD.fl=(CY.floors&&CY.floors.main)||HD.fl+1;sfx('hammer');toast(`🏢 ${HD.fl}층이 되었어요! 🛋️ 새 층 방도 꾸밀 수 있어요`);hdDraw();if(CITY)CITY.sync();}catch(e){toast(e.message||'🐟가 모자라요');}}
 
 const DUEL_G0=[['pilot','✈️','비행기',"pilotStart()"],['kimchi','🥬','김치 만들기',"fgPlay('kimchi')"],['cheese','🧀','치즈 만들기',"fgPlay('cheese')"],['mud','🐙','갯벌 잡기',"fgPlay('mud')"],['abal','🐚','양식장',"fgPlay('abal')"],
-['cross','🚦','횡단보도',"safeStart('cross')"],['jay','🚸','무단횡단',"safeStart('jay')"],['bike','🚲','자전거',"safeStart('bike')"],['m_fire','🚒','불 끄기',"miniStart('fire');jobGo()"],['m_fix','🔨','벽 고치기',"miniStart('fix');jobGo()"],['m_signal','🚥','신호등',"miniStart('signal');jobGo()"],['m_tow','🚓','불법 주차',"miniStart('tow');jobGo()"]];
+['cross','🚦','횡단보도',"safeStart('cross')"],['jay','🚸','무단횡단',"safeStart('jay')"],['bike','🚲','자전거',"safeStart('bike')"],['m_fire','🚒','불 끄기',"duMini('fire')"],['m_fix','🔨','벽 고치기',"duMini('fix')"],['m_signal','🚥','신호등',"miniStart('signal');jobGo()"],['m_tow','🚓','불법 주차',"miniStart('tow');jobGo()"]];
 let DU=null;
 const DUEL_G=new Proxy([],{get:(t,p)=>{const L=DUEL_G0.concat(Object.keys(RIDE_META||{}).map(id=>['r_'+id,(RIDE_META[id]||[])[0]||'🎡','🎡 '+((RIDE_META[id]||[])[1]||id),`duRide('${id}')`]));const v=L[p];return typeof v==='function'?v.bind(L):v;}});
 const duG=k=>DUEL_G.find(g=>g[0]===k)||['','🎮',k,''];
 const rk2du=k=>{k=String(k);if(k.indexOf('mini_')===0)return'm_'+k.slice(5);if(RIDE_META&&RIDE_META[k])return'r_'+k;return k;};
 
+function duMini(id){const fire=id==='fire';$('jobOv').classList.add('on');JG={id:'mini_'+id,mini:id,kind:'duel',J:{icon:fire?'🚒':'🛠️',name:fire?'불 끄기':'벽 고치기',goal:fire?12:10},sc:0,t0:Date.now(),dur:25000,end:false,timers:[],data:{}};jobGo();}
 async function duRide(id){let st={qs:[]};try{st=await call('rideStart',ME.num,id,1);}catch(e){}const M=RIDE_META[id]||['🎡',id,5];$('jobOv').classList.add('on');
 JG={id,kind:'ride',duel:1,J:{icon:M[0],name:M[1],goal:(PK&&PK.rides&&(PK.rides.find(r=>r.id===id)||{}).goal)||5},sc:0,t0:Date.now(),dur:({coaster:30,wheel:45,merry:30,drop:45,balloon:40,ghost:30,galaga:45,breakout:50,pop:40}[id]||40)*1000,end:false,timers:[],data:{qs:st.qs||[]}};jobGo();}
 async function openDuel(k){if(!ME||ME.guest)return gateNudge&&gateNudge();duStop();if(k){try{const r=await call('duelMake',ME.num,k);DU={room:r.room,mates:r.mates};duLobby();}catch(e){toast(e.message||'다시 해 봐요');}return;}
@@ -4437,11 +4458,11 @@ function duLobby(){const R=DU.room,g=duG(R.k),host=R.host===ME.num,inR=n=>R.play
 $('whoBox').innerHTML=`<div class="h">⚔️ ${g[1]} ${g[2]} 대결</div><div style="font-size:15px">방 번호</div><div style="font-size:46px;font-weight:900;letter-spacing:8px;color:#7048e8">${R.code}</div>
 <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0">${[0,1,2,3,4].map(i=>{const p=R.players[i];return`<div style="width:62px;border-radius:14px;padding:6px 2px;background:${p?'#d3f9d8':'#f1f3f5'}"><div style="font-size:28px">${p?(p.num===R.host?'👑':'🙂'):'➕'}</div><div style="font-size:12px;font-weight:800;overflow:hidden;white-space:nowrap">${p?esc(p.name):'빈 자리'}</div></div>`;}).join('')}</div>
 ${host?`<div style="text-align:left;font-weight:800;margin-top:4px">📨 친구 초대 (눌러요)</div><div style="display:flex;gap:4px;flex-wrap:wrap;max-height:130px;overflow-y:auto">${(DU.mates||[]).map(m=>`<button class="ib" style="font-size:13px;padding:5px 8px;${inR(m.num)?'background:#b2f2bb':(R.inv||[]).includes(m.num)?'background:#ffe066':''}" ${inR(m.num)?'disabled':''} onclick="duInvite(${m.num})">${inR(m.num)?'✅':(R.inv||[]).includes(m.num)?'📨':''} ${esc(m.name)}</button>`).join('')}</div>
-<button class="btn" style="margin-top:8px;${R.players.length<2?'opacity:.5':''}" onclick="duStart()">▶ 대결 시작 (${R.players.length}명)</button>`:`<div class="card c" style="background:#fff3bf;font-size:17px">⏳ 방장이 ▶ 시작을 누르면 바로 시작해요</div>`}
+<div class="small" style="margin-top:4px">👆 친구 이름을 누르면 초대가 바로 가요 · <b>초대한 친구가 다 들어오면 자동으로 시작</b>해요</div><button class="btn" style="margin-top:6px;${R.players.length<2?'opacity:.5':''}" onclick="duStart()">▶ 지금 바로 시작 (${R.players.length}명)</button>`:`<div class="card c" style="background:#fff3bf;font-size:17px">⏳ 방장이 ▶ 시작을 누르면 바로 시작해요</div>`}
 <div class="small">옆 친구에게 방 번호 <b>${R.code}</b>를 알려 줘도 돼요</div><button class="btn gr" onclick="duLeave()">🚪 나가기</button>`;$('whoOv').classList.add('on');
-if(!DU.poll)DU.poll=setInterval(duPoll,2000);}
+if(!DU.poll)DU.poll=setInterval(duPoll,1500);}
 async function duPoll(){if(!DU||!DU.room)return duStop();let R;try{R=await call('duelGet',ME.num,DU.room.code);}catch(e){return;}if(!R||R.st==='end'&&!DU.playing){toast('🚪 대결방이 닫혔어요');duStop();$('whoOv').classList.remove('on');return;}
-DU.room=R;if(R.st==='wait'){if($('whoOv').classList.contains('on')&&/방 번호/.test($('whoBox').textContent))duLobby();}else if(R.st==='play'&&!DU.playing)duGo();else if(DU.playing)duHud();}
+DU.room=R;if(R.st==='wait'){const inR=n=>R.players.some(p=>p.num===n);if(R.host===ME.num&&R.players.length>=2&&(R.inv||[]).length&&R.inv.every(inR)&&!DU.auto){DU.auto=1;toast('✅ 모두 들어왔어요! 바로 시작해요');return duStart();}if($('whoOv').classList.contains('on')&&/방 번호/.test($('whoBox').textContent))duLobby();}else if(R.st==='play'&&!DU.playing)duGo();else if(DU.playing)duHud();}
 async function duInvite(n){try{const r=await call('duelInvite',ME.num,DU.room.code,n);DU.room=r.room;sfx('tap');toast('📨 초대했어요');duLobby();}catch(e){toast(e.message||'다시 해 봐요');}}
 async function duStart(){try{DU.room=await call('duelStart',ME.num,DU.room.code);duGo();}catch(e){toast(e.message||'다시 해 봐요');}}
 async function duLeave(){try{await call('duelLeave',ME.num,DU.room.code);}catch(e){}duStop();$('whoOv').classList.remove('on');}
@@ -4450,7 +4471,7 @@ function duStop(){if(DU){clearInterval(DU.poll);clearInterval(DU.live);}const h=
 function duGo(){const R=DU.room,g=duG(R.k);DU.playing=1;$('whoOv').classList.remove('on');clearInterval(DU.poll);DU.poll=null;
 const cd=document.createElement('div');cd.id='duCd';cd.style.cssText='position:fixed;inset:0;z-index:1200;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0008;color:#fff;font-weight:900';document.body.appendChild(cd);
 const dl=Date.now()+Math.max(0,(R.t0||0)-(R.now||R.t0||0)),tk=()=>{const left=Math.ceil((dl-Date.now())/1000);if(left>0){cd.innerHTML=`<div style="font-size:30px">${g[1]} ${g[2]} 대결!</div><div style="font-size:120px">${Math.min(5,left)}</div>`;try{sfx('tap');}catch(e){}setTimeout(tk,1000);return;}
-cd.remove();try{(new Function(g[3]))();}catch(e){console.log(e);}DU.t=Date.now();duHud();DU.live=setInterval(duLive,2200);};
+cd.remove();try{(new Function(g[3]))();}catch(e){console.log(e);}DU.t=Date.now();duHud();DU.live=setInterval(duLive,1500);};
 tk();}
 function duCur(){if(PIL)return(PIL.ring||0);if(JG&&!JG.end)return JG.sc||0;return null;}
 async function duLive(){if(!DU)return;const c=duCur();if(c===null&&Date.now()-DU.t<4000)return;if(DU.sent){try{DU.room=await call('duelGet',ME.num,DU.room.code);duHud();duFinalPut();if(DU.room.st==='end'){clearInterval(DU.live);}}catch(e){}return;}
@@ -4464,8 +4485,14 @@ const html=`<div style="font-weight:900;font-size:17px;text-align:center">⚔️
 if(!el){box.insertAdjacentHTML('afterbegin',`<div id="duFin" class="card" style="background:#f3f0ff;padding:8px;text-align:left;margin-bottom:6px"></div>`);el=$('duFin');}el.innerHTML=html;if(all){const h=$('duHud');if(h)h.remove();if(me===1)try{sfx('fanfare');}catch(e){}if(!DU.rk){DU.rk=1;call('expRank',ME.num,String(R.k).replace(/^m_/,'mini_').replace(/^r_/,'')).then(X=>{const o=$('rkBox');if(o)o.outerHTML=rkHtml(X);}).catch(()=>{});}}}
 async function duAgain(){const k=DU&&DU.room&&DU.room.k,mates=DU&&DU.room?DU.room.players.filter(p=>p.num!==ME.num).map(p=>p.num):[];duStop();try{jobClose();}catch(e){}$('whoOv').classList.remove('on');await openDuel(k);for(const n of mates){try{await duInvite(n);}catch(e){}}}
 
-let DU_NOINBOX=0;setInterval(async()=>{if(DU_NOINBOX||!ME||ME.guest||document.hidden||DU||JG&&!JG.end||PIL)return;let v=null;try{v=await callQuiet('duelInbox',ME.num);}catch(e){if(/없는 기능/.test(String(e&&e.message||e)))DU_NOINBOX=1;return;}if(!v||load('dinvSeen')===v.code+v.at)return;store('dinvSeen',v.code+v.at);const g=duG(v.k);
-$('jobOv').classList.add('on');JG=null;$('jobBox').innerHTML=`<div style="font-size:60px">⚔️${g[1]}</div><div class="h">${esc(v.by)}이(가) 대결에 초대했어요!</div><div style="font-size:18px">${g[2]} · 방 번호 <b>${v.code}</b></div><button class="btn" onclick="jobClose();duJoin('${v.code}')">⚔️ 참가하기</button><button class="btn gr" onclick="jobClose()">다음에</button>`;sfx('pop');},10000);
+
+let DU_NOINBOX=0,DU_INV=null;
+setInterval(async()=>{if(Date.now()<DU_NOINBOX||!ME||ME.guest||document.hidden||DU||JG&&!JG.end||PIL||$('duInv'))return;let v=null;try{v=await callQuiet('duelInbox',ME.num);}catch(e){if(/없는 기능/.test(String(e&&e.message||e)))DU_NOINBOX=Date.now()+60000;return;}
+if(!v||load('dinvSeen')===v.code+v.at||DU)return;store('dinvSeen',v.code+v.at);duInvShow(v);},4000);
+function duInvShow(v){const g=duG(v.k),d=document.createElement('div');d.id='duInv';d.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:1300;background:#fff;border-radius:20px;padding:12px 14px;box-shadow:0 8px 30px #0006;border:4px solid #7048e8;width:min(92vw,380px);text-align:center;animation:pop .3s';
+d.innerHTML=`<div style="font-size:44px">⚔️${g[1]}</div><div style="font-size:19px;font-weight:900">${esc(v.by)}이(가) 대결에 초대했어요!</div><div style="font-size:16px;margin:4px 0">${g[2]} · 방 번호 <b>${v.code}</b></div><div style="display:flex;gap:8px;margin-top:6px"><button class="btn" style="flex:2;margin:0" onclick="duInvGo('${v.code}')">⚔️ 참가하기</button><button class="btn gr" style="flex:1;margin:0" onclick="$('duInv').remove()">다음에</button></div>`;
+document.body.appendChild(d);try{sfx('fanfare');navigator.vibrate&&navigator.vibrate(200);}catch(e){}setTimeout(()=>{const x=$('duInv');if(x)x.remove();},30000);}
+async function duInvGo(code){const x=$('duInv');if(x)x.remove();try{if(JG&&JG.end)jobClose();}catch(e){}await duJoin(code);}
 
 let ELEC=null,elPl=null;
 async function elecGet(){try{ELEC=await callQuiet('getElec',ME.num);ELEC.got=Date.now();}catch(e){}elecChip();return ELEC;}
@@ -4709,7 +4736,7 @@ JOBG[G.id].init(G);G.timers.push(setInterval(()=>{if(G.end||!$('jgT'))return;con
 function jgAdd(n){const G=JG;if(!G||G.end)return;G.sc=Math.max(0,G.sc+n);$('jgSc').innerHTML=`${G.sc} / 🎯${G.J.goal}${G.sc>=G.J.goal?' ✅':''}`;}
 function jgPop(el,txt,col){const r=el.getBoundingClientRect(),a=$('jgA').getBoundingClientRect(),p=document.createElement('div');p.textContent=txt;p.className='jgPop';p.style.left=(r.left-a.left+r.width/2)+'px';p.style.top=(r.top-a.top)+'px';p.style.color=col||'#1f8a50';$('jgA').appendChild(p);setTimeout(()=>p.remove(),700);}
 async function jobEnd(){const G=JG;if(!G||G.end)return;G.end=true;G.timers.forEach(clearInterval);G.timers.forEach(clearTimeout);try{rkShow(G);}catch(e){}if(DU&&DU.playing)setTimeout(()=>duDone(G.sc||0),900);sfx(G.sc>=G.J.goal?'fanfare':'boing');
-if(G.data&&G.data.raf)cancelAnimationFrame(G.data.raf);g3Free(G);if(G.kind==='ride')return rideEnd(G);if(G.kind==='climate')return clEnd(G);if(G.kind==='mini')return miniEnd(G);if(G.kind==='inc')return incEnd(G);if(G.kind==='fg')return fgEnd(G);if(G.kind==='safe')return safeEnd(G);if(G.kind==='pilot')return pilotEnd(G);
+if(G.data&&G.data.raf)cancelAnimationFrame(G.data.raf);g3Free(G);if(G.kind==='ride')return rideEnd(G);if(G.kind==='climate')return clEnd(G);if(G.kind==='mini')return miniEnd(G);if(G.kind==='inc')return incEnd(G);if(G.kind==='fg')return fgEnd(G);if(G.kind==='safe')return safeEnd(G);if(G.kind==='pilot')return pilotEnd(G);if(G.kind==='duel'){$('jobBox').innerHTML=`<div style="font-size:60px">${G.J.icon}</div><div class="h">${G.sc} 점</div><button class="btn gr" onclick="jobClose()">닫기</button>`;return;}
 $('jobBox').innerHTML=`<div style="font-size:60px">${G.sc>=G.J.goal?'🏅':'💪'}</div><div class="h">${G.sc} 점</div><div class="small">⏳ 저장 중…</div>`;
 try{WK=await call('jobDone',ME.num,G.id,G.sc);}catch(e){$('jobBox').innerHTML+=`<button class="btn" onclick="jobClose()">닫기</button>`;return;}ME.fish=WK.fish;const R=WK.res,M=R.mat?WK.mats.find(m=>m.id===R.mat):null;
 $('jobBox').innerHTML=`<div style="font-size:64px">${R.pass?'🏅':R.fish?'👍':'💪'}</div><div class="h">${R.score} / 🎯${G.J.goal}</div>
@@ -4914,7 +4941,7 @@ A.appendChild(d);G.timers.push(setTimeout(()=>d.remove(),Math.max(900,1700-el*70
 
 
 function g3Init(h,bg){h=Math.min(h,Math.max(220,innerHeight-(innerWidth>innerHeight?210:260)));const A=$('jgA');A.innerHTML=`<div id="g3top"></div><div style="position:relative"><canvas id="g3c" style="width:100%;height:${h}px;display:block;border-radius:18px;touch-action:none"></canvas><div id="g3o" style="position:absolute;inset:0;pointer-events:none;overflow:hidden"></div></div><div id="g3b"></div>`;
-const cv=$('g3c'),w=cv.clientWidth||360,R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(1.5,devicePixelRatio||1));R.setSize(w,h,false);R.shadowMap.enabled=true;
+const cv=$('g3c'),w=cv.clientWidth||360,R=new THREE.WebGLRenderer({canvas:cv,antialias:!LITE});R.setPixelRatio(LITE?Math.min(1,devicePixelRatio||1):Math.min(1.5,devicePixelRatio||1));R.setSize(w,h,false);R.shadowMap.enabled=!LITE;
 const S=new THREE.Scene();S.background=new THREE.Color(bg||0xbfe6ff);const C=new THREE.PerspectiveCamera(50,w/h,.1,300);
 S.add(new THREE.HemisphereLight(0xffffff,0x88aa66,.85));const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(6,14,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20});S.add(sun);
 const E={R,S,C,cv,w,h,upd:[],fx:[],sun,ray:new THREE.Raycaster(),m:new THREE.Vector2(),shake:0};
@@ -4972,11 +4999,11 @@ $('g3b').innerHTML=`<div style="display:flex;gap:8px;align-items:center;margin-t
 D.fire=()=>{D.chg=0;if(D.ball||G.end)return;const M=muzzle(),b=mAdd(SPH(.32,12,10),MS(0x222222,{metalness:.6}),M.p.x,M.p.y,M.p.z,E.S);D.ball={m:b,v:M.v};D.shots++;sfx('whoosh');E.shake=.12;E.burst(M.p,[0xffffff,0xbbbbbb],10,.18);piv.position.x=-.3;};
 let drag=null;E.cv.addEventListener('pointerdown',e=>{drag=e.clientY;});E.cv.addEventListener('pointermove',e=>{if(drag===null)return;const d=(drag-e.clientY)/4;if(Math.abs(d)>=1){cnSet(D.ang+Math.round(d));drag=e.clientY;}});E.cv.addEventListener('pointerup',()=>{drag=null;});
 E.upd.push((dt,t)=>{piv.rotation.z=(D.ang-90)*Math.PI/180;piv.position.x+=(0-piv.position.x)*dt*8;$('cnA').textContent='📐 '+Math.round(D.ang)+'°';
-if(D.chg){D.ct+=dt;D.pw=.15+.85*(1-Math.abs(((D.ct*.9)%2)-1));bar.scale.set(1+D.pw*.15,1,1+D.pw*.15);}else bar.scale.set(1,1,1);$('cnP').style.width=Math.round(D.pw*100)+'%';$('cnPn').textContent=Math.round(D.pw*100)+'%';
+if(D.chg){D.ct+=dt;D.pw=.15+.85*(1-Math.abs(((D.ct*1.5)%2)-1));bar.scale.set(1+D.pw*.15,1,1+D.pw*.15);}else bar.scale.set(1,1,1);$('cnP').style.width=Math.round(D.pw*100)+'%';$('cnPn').textContent=Math.round(D.pw*100)+'%';
 const el=(Date.now()-G.t0)/G.dur;if(el>.35&&!D.wset){D.wset=1;D.wind=(Math.random()<.5?-1:1)*(1+Math.random()*1.5);}$('cnW').textContent=D.wind?`🌬️ ${D.wind>0?'➡️':'⬅️'} ${Math.abs(D.wind).toFixed(1)}`:'';
 const M=muzzle();dots.forEach((d,i)=>{const s=(i+1)*.06;d.position.set(M.p.x+M.v.x*s+D.wind*s*s/2,M.p.y+M.v.y*s-GR*s*s/2,0);d.visible=!D.ball;});
 targets.forEach(tg=>{if(tg.userData.mv){tg.position.y=tg.userData.y+Math.sin(t*1.6+tg.userData.ph)*1.2;}});
-const B=D.ball;if(B){B.v.y-=GR*dt;B.v.x+=D.wind*dt;B.m.position.addScaledVector(B.v,dt);
+const B=D.ball;if(B){const d2=dt*1.9;B.v.y-=GR*d2;B.v.x+=D.wind*d2;B.m.position.addScaledVector(B.v,d2);
 for(const tg of targets){const d=Math.hypot(B.m.position.x-tg.position.x,B.m.position.y-tg.position.y);if(d<1.3){const pt=d<.45?3:2;jgAdd(pt);sfx(pt>2?'fanfare':'pop');E.pop(tg.position,pt>2?'+3 🎯':'+2');E.burst(tg.position,[0xef3b3b,0xffffff,0xffd54f],22);E.S.remove(B.m);D.ball=null;E.S.remove(tg);targets.splice(targets.indexOf(tg),1);if(!targets.length)setTimeout(newTargets,400);return;}}
 if(B.m.position.y<0||B.m.position.x>45){E.burst(new THREE.Vector3(B.m.position.x,.2,0),[0x8a5a33,0x6b4423],10);sfx('boing');E.S.remove(B.m);D.ball=null;}}});}},
 
@@ -5670,7 +5697,8 @@ const P=geo.attributes.position,base=Float32Array.from(P.array);let f=0;
 if(amp)VSPIN.push([t=>{if((f++)%2)return;for(let i=0;i<P.count;i++){const X=base[i*3],Z=base[i*3+2];P.array[i*3+1]=Math.sin(X*.35+t*spd)*amp+Math.cos(Z*.5+t*spd*.8)*amp*.7+Math.sin((X+Z)*.9+t*spd*1.7)*amp*.25;}P.needsUpdate=true;geo.computeVertexNormals();},'fn']);
 return m;}
 function bumpyPlane(G,w,d,sx,sz,y,mat,h){const geo=new THREE.PlaneGeometry(w,d,sx,sz);geo.rotateX(-Math.PI/2);const P=geo.attributes.position;for(let i=0;i<P.count;i++){const X=P.array[i*3],Z=P.array[i*3+2];P.array[i*3+1]=(Math.sin(X*.6)*Math.cos(Z*.45)+Math.sin(X*1.7+Z*1.3)*.4+1.4)*h;}geo.computeVertexNormals();const m=new THREE.Mesh(geo,mat);m.position.y=y;m.receiveShadow=true;G.add(m);return m;}
-function clevSky3D(G,E){const k=E.dz,s=Math.max(.3,E.dmg/100);
+function clevSky3D(...a){const o=ANCH_ON;ANCH_ON=false;try{return clevSky3D0(...a);}finally{ANCH_ON=o;}}
+function clevSky3D0(G,E){const k=E.dz,s=Math.max(.3,E.dmg/100);
 const glow=(key,c1,c2,size,x,y,z,add)=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(key,c1,c2),transparent:true,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending}));sp.scale.set(size,size,1);sp.position.set(x,y,z);G.add(sp);return sp;};
 const label=(t,x,y,z)=>{const l=labelSprite(t,4.6);l.position.set(x,y,z);G.add(l);};
 
@@ -5734,10 +5762,12 @@ label('🏜️ 가뭄! 땅이 갈라져요',-10,7,-6);}}
 
 
 
-function tsuQuake(G,lab){const x=-42,z=112;lab('📍 진원지 · 바다 밑 땅이 흔들렸어요 🌏',x,6,z,5.6);
+function tsuQuake(...a){const o=ANCH_ON;ANCH_ON=false;try{return tsuQuake0(...a);}finally{ANCH_ON=o;}}
+function tsuQuake0(G,lab){const x=-42,z=112;lab('📍 진원지 · 바다 밑 땅이 흔들렸어요 🌏',x,6,z,5.6);
 for(let i=0;i<4;i++){const r=new THREE.Mesh(new THREE.RingGeometry(.8,1.4,40),new THREE.MeshBasicMaterial({color:0xff6b6b,transparent:true,side:THREE.DoubleSide,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.set(x,.6,z);G.add(r);VSPIN.push([t=>{const q=(t*.25+i/4)%1;r.scale.setScalar(1+q*14);r.material.opacity=(1-q)*.8;},'fn']);}
 const c=emojiSprite('💥',2.4);c.position.set(x,2,z);G.add(c);VSPIN.push([t=>{c.position.x=x+Math.sin(t*40)*.15;},'fn']);}
-function tsuWave(G,wz,k){
+function tsuWave(...a){const o=ANCH_ON;ANCH_ON=false;try{return tsuWave0(...a);}finally{ANCH_ON=o;}}
+function tsuWave0(G,wz,k){
 const N=90,X0=-78,X1=78,sh=x=>((x>-12&&x<58)||(x>-37&&x<-7))?(wz>70?0:.38):1,
 A=[[20,0],[11,.8],[5.5,3],[2.6,6],[1,8.6],[-.6,10.3],[-2.8,11.1],[-5.4,10.5],[-7,8.4],[-7.5,6.2],[-7.3,5.2]],B=[[-1.8,0],[-.7,3],[-.4,6],[-1.2,8.5],[-3,9.8],[-5.4,9.3],[-6.8,7.6],[-7.3,5.2]],
 cr=(P,u)=>{const f=u*(P.length-1),i=Math.min(P.length-2,Math.floor(f)),q=f-i,p0=P[Math.max(0,i-1)],p1=P[i],p2=P[i+1],p3=P[Math.min(P.length-1,i+2)],c=j=>.5*(2*p1[j]+(-p0[j]+p2[j])*q+(2*p0[j]-5*p1[j]+4*p2[j]-p3[j])*q*q+(-p0[j]+3*p1[j]-3*p2[j]+p3[j])*q*q*q);return[c(0),c(1)];},
@@ -7077,7 +7107,7 @@ booth(-11.5,-11.5,0xef5b5b,'🍽️','🍽️ 급식 투표','lunch');booth(3.5,
 booth(-3.2,-8,0xe0a800,'🏦','🏦 은행','bank');booth(4.5,-7,0xff6fb5,'🧸','🧸 장난감','toys');booth(-6.5,-7.5,0x3d6db0,'🚒','🚒 공공 일터','work');booth(-26,-13,0x5fb3e8,'🕊️','🕊️ 하늘 탐험','exp');
 const th=new THREE.Group();th.position.set(-4,.3,-22);th.userData.vf='town';G.add(th);const hit=mAdd(BOX(10.5,7,5),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}),0,3.5,0,th);hit.castShadow=false;
 const tl=labelSprite(`🏛️ ${V.sign} 마을회관`,3.6);tl.position.set(0,12.6,2);th.add(tl);
-VSPIN=[];try{probs3D(G,cy);}catch(e){}
+VSPIN=[];ANCH_ON=true;ANCH=null;VSPIN.push=function(e){if(ANCH_ON&&!e.an)e.an=e[1]==='fn'?(ANCH||G):e[0];return Array.prototype.push.call(this,e);};try{probs3D(G,cy);}catch(e){}
 try{grow3D(G,cy);}catch(e){}
 try{rail3D(G,cy);}catch(e){}
 try{port3D(G,cy);}catch(e){}
@@ -7366,10 +7396,10 @@ const ray=new THREE.Raycaster(),v=new THREE.Vector2();ray.layers.enableAll();let
 let LBL=[],lblT=0;const pv=new THREE.Vector3(),LP={x:0,y:0,t:-9e9};['pointermove','pointerdown'].forEach(k=>cv.addEventListener(k,e=>{const r=cv.getBoundingClientRect();LP.x=e.clientX-r.left;LP.y=e.clientY-r.top;LP.t=performance.now();}));
 const lblHov=o=>{if(o===HOV)return;if(HOV){HOV.scale.y/=2.6;lblAr(HOV);HOV.renderOrder=10;if(HOV.userData.zh)HOV.visible=false;}HOV=o;if(o){o.scale.y*=2.6;lblAr(o);o.renderOrder=30;o.visible=true;}};
 cv.addEventListener('pointerleave',()=>lblHov(null));
-cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||down)return;const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,now=performance.now();
+cv.addEventListener('pointermove',e=>{{const r0=cv.getBoundingClientRect();PTR.x=e.clientX-r0.left;PTR.y=e.clientY-r0.top;PTR.t=performance.now();}if(e.pointerType==='touch'||down)return;const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,now=performance.now();
 if(now-lblT>1500){lblT=now;LBL=[];S.traverse(o=>{if(o.userData&&o.userData.lbl&&o.userData.t)LBL.push(o);});}
 let best=null,bd=1600;LBL.forEach(o=>{if(!o.visible&&!o.userData.zh)return;for(let p=o.parent;p;p=p.parent)if(!p.visible)return;o.getWorldPosition(pv).project(C);if(pv.z>1)return;const d=((pv.x+1)/2*r.width-mx)**2+((1-pv.y)/2*r.height-my)**2;if(d<bd){bd=d;best=o;}});lblHov(best);});
-cv.addEventListener('pointerdown',e=>{pts[e.pointerId]={x:e.clientX,y:e.clientY};down={x:e.clientX,y:e.clientY,tx:ftx,tz:ftz,d:dist};moved=false;});
+cv.addEventListener('pointerdown',e=>{{const r0=cv.getBoundingClientRect();PTR.x=e.clientX-r0.left;PTR.y=e.clientY-r0.top;PTR.t=performance.now();}pts[e.pointerId]={x:e.clientX,y:e.clientY};down={x:e.clientX,y:e.clientY,tx:ftx,tz:ftz,d:dist};moved=false;});
 cv.addEventListener('pointermove',e=>{if(!down)return;const ids=Object.keys(pts);
 if(ids.length>=2){const a=pts[ids[0]],b=pts[ids[1]],d0=Math.hypot(a.x-b.x,a.y-b.y);pts[e.pointerId]={x:e.clientX,y:e.clientY};const a2=pts[ids[0]],b2=pts[ids[1]],d1=Math.hypot(a2.x-b2.x,a2.y-b2.y);dist=Math.max(8,Math.min(42,dist*d0/Math.max(1,d1)));moved=true;return;}
 const dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.hypot(dx,dy)>6){moved=true;if(LITE&&!DRG.lo){DRG.lo=W.R.getPixelRatio();W.R.setPixelRatio(Math.min(DRG.lo,.6));W.size();}}const k=down.d/260;ftx=Math.max(-58,Math.min(100,down.tx-dx*k));ftz=Math.max(-112,Math.min(62,down.tz-dy*k));});
@@ -7391,12 +7421,13 @@ let last=performance.now(),t=0;
 let HOV=null;const QF={f:0,n:0,s:0,done:0};window.cityLowQ=()=>{if(CLOWQ)return;CLOWQ=true;try{store('gull_lowq','1');}catch(e){}R.shadowMap.enabled=false;S.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true);});R.setPixelRatio(1);try{W.size();}catch(e){}};
 if(LITE||load('gull_lowq')==='1')cityLowQ();$('liteB').textContent=LITE?'⚡':'✨';
 (function loop(now){requestAnimationFrame(loop);
-if(!$('cityScr').classList.contains('on')||($('jobOv').classList.contains('on')&&$('g3c'))||$('jyC')||$('ssC')||$('hdC')){last=now;return;}
+if(!$('cityScr').classList.contains('on')||($('jobOv').classList.contains('on')&&(JG&&!JG.end||$('g3c')))||$('jyC')||$('ssC')||$('hdC')){last=now;return;}
 const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;W.waves(t);W.wx.tick(t,tx,tz);if(S.fog){S.fog.far=Math.max(S.fog.far,dist*2.2);S.fog.near=Math.max(S.fog.near,dist*.9);}
 W.wx.clouds.position.set(tx*.3,dist*.95+4,tz);if(down&&moved){tx=ftx;tz=ftz;}else{tx+=(ftx-tx)*Math.min(1,dt*5);tz+=(ftz-tz)*Math.min(1,dt*5);}
 marks.children.forEach((m,i)=>{m.position.y=m.userData.by+Math.abs(Math.sin(t*3+i))*.25;});
 QF.f++;if(!QF.done){QF.n++;QF.s+=dt;if(QF.n>=90){const av=QF.s/90;QF.n=QF.s=0;if(QF.s0>2)QF.done=1;if(av>.038){QF.s0=(QF.s0||0)+1;if(!CLOWQ)cityLowQ();else{R.setPixelRatio(QF.s0>1?.6:.8);W.size();}}}}
-if((!CLOWQ||QF.f%2===0)&&!(down&&moved&&QF.f%3)){const tt=t;VSPIN.forEach(([o,ax,sp])=>{if(ax==='rail')o.position.z=-50+((tt*sp)%1)*68;else if(ax==='sea')o.position.x=-45+((tt*sp)%1)*90;else if(ax==='fn')o(tt);else o.rotation[ax]+=sp*dt*(CLOWQ?2:1);});ROAM.forEach(f=>f(tt));}
+if((!CLOWQ||QF.f%2===0)&&!(down&&moved&&QF.f%3)){const tt=t;ANCH_ON=false;const act=performance.now()-PTR.t<MOVE_MS,cr=cv.getBoundingClientRect(),near=e=>{if(!e.an)return true;if(!act)return false;const ob=e.an;if(e[1]==='fn'){if(!e.wp){e.wp=new THREE.Vector3();ob.getWorldPosition(e.wp);}pv.copy(e.wp);}else ob.getWorldPosition(pv);pv.project(C);if(pv.z>1)return false;return((pv.x+1)/2*cr.width-PTR.x)**2+((1-pv.y)/2*cr.height-PTR.y)**2<MOVE_R2;};
+VSPIN.forEach(e=>{if(!near(e))return;const[o,ax,sp]=e;if(ax==='rail')o.position.z=-50+((tt*sp)%1)*68;else if(ax==='sea')o.position.x=-45+((tt*sp)%1)*90;else if(ax==='fn')o(tt);else o.rotation[ax]+=sp*dt*(CLOWQ?2:1);});if(act||!ANCH_LITE)ROAM.forEach(f=>f(tt));}
 if(QF.f%20===0&&Math.abs(dist-(QF.d||0))>.6){QF.d=dist;S.traverse(o=>{const u=o.userData;if(!u||!u.lbl)return;if(!u.h0)u.h0=o.scale.y;o.scale.y=u.h0*(u.nm?Math.min(1.4,Math.max(1,dist/20)):1)*(o===HOV?2.6:1);lblAr(o);});}
 const pa=performance.now()-LP.t<2600;if(!(down&&moved)&&QF.f%(pa?8:20)===0){const far=dist>36,rr=cv.getBoundingClientRect();const sr=32*Math.max(1,dist/22);S.traverse(o=>{const u=o.userData;if(LITE&&o.isSprite&&u&&!u.lbl&&!u.fac&&u.pid==null){o.getWorldPosition(pv);const h=Math.hypot(pv.x-ftx,pv.z-ftz)>sr;if(h&&o.visible){o.visible=false;u.zs=1;}else if(!h&&u.zs){o.visible=true;u.zs=0;}return;}if(!u||!u.lbl||u.keep||o===HOV||String(u.t||'').startsWith('🚨'))return;let hd=far||!pa;if(!hd){o.getWorldPosition(pv).project(C);const dx=(pv.x+1)/2*rr.width-LP.x,dy=(1-pv.y)/2*rr.height-LP.y;hd=pv.z>1||dx*dx+dy*dy>150*150;}if(hd&&o.visible){o.visible=false;o.userData.zh=1;}else if(!hd&&o.userData.zh){o.visible=true;o.userData.zh=0;}});}
 if(GUIDE_M){GUIDE_M.position.y=GUIDE_M.userData.by+Math.abs(Math.sin(t*4))*1.4;if(Date.now()>GUIDE_M.userData.until){S.remove(GUIDE_M);GUIDE_M=null;}}
