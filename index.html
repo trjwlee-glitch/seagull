@@ -549,6 +549,7 @@ body.flying #cityScr .cyDock,body.flying #cityScr .cyTop,body.flying #cityScr .c
 <div id="recBox" style="position:absolute;top:150px;left:10px;z-index:4;display:flex;flex-direction:column;gap:6px;align-items:flex-start"></div>
 <button class="glass" id="pbChip" onclick="probList()" style="position:absolute;top:296px;left:10px;z-index:4;font-size:16px;font-weight:800;padding:8px 14px;border-radius:99px;background:#ff8787;color:#fff;border:0">🏘️ 마을 문제 해결</button>
 <button class="glass" onclick="expAll()" style="position:absolute;top:250px;left:10px;z-index:4;font-size:16px;font-weight:800;padding:8px 14px;border-radius:99px;background:#b197fc;color:#fff;border:0">📚 수업 길잡이</button>
+<button class="glass" id="motBtn" onclick="motionToggle()" style="position:absolute;bottom:92px;left:10px;z-index:4;font-size:14px;font-weight:800;padding:6px 12px;border-radius:99px;border:0">⏸️ 움직임 꺼짐</button>
 <button id="todoChip" class="glass" onclick="openLoop()" style="display:none;position:absolute;top:150px;left:10px;z-index:4;font-size:16px;font-weight:800;padding:8px 14px;border-radius:99px;background:#ffd43b;border:0"></button>
 <div class="cyRight"><button class="glass rb" onclick="CITY&&CITY.zoom(.8)">＋</button><button class="glass rb" onclick="CITY&&CITY.zoom(1.25)">－</button><button class="glass rb" onclick="cyMine()">📍</button><button class="glass rb" id="liteB" onclick="liteT()">⚡</button></div>
 <div class="card" id="c3pop" style="display:none;position:fixed;left:10px;right:10px;bottom:100px;max-width:500px;margin:0 auto;padding:10px;z-index:6;font-size:17px"></div>
@@ -858,7 +859,7 @@ slowT=setTimeout(()=>{$('slow').style.display='block';},3500);
 }else{$('load').style.display='none';$('slow').style.display='none';}
 }
 
-const CLIENT_VER='12-16-대결2',SRV_VER='12-16-서버',SRV_OK=v=>v===SRV_VER;
+const CLIENT_VER='12-16-빠름',SRV_VER='12-16-서버',SRV_OK=v=>v===SRV_VER;
 function verWarn(fn,msg){const b=$('jsErr');b.style.display='block';const sv=(typeof D!=='undefined'&&D&&D.ver)||'?';
 b.innerHTML='⚠️ <b>Code.gs가 예전 버전이에요</b><br><span style="font-size:16px">Code.gs와 Index <b>두 파일 모두</b> 새 것으로 바꾸고 💾 저장한 뒤<br><b>배포 관리 → ✏️ → 버전: 새 버전</b>으로 배포해 주세요</span>'
 +'<div style="font-size:13px;margin-top:6px;color:#555;text-align:left">🔎 선생님 확인용 · 서버(Code.gs): <b>'+esc(String(sv))+'</b> / 화면(Index): <b>'+CLIENT_VER+'</b>'+(fn?' · 없는 기능: <b>'+esc(fn)+'</b>':'')+(msg?'<br>'+esc(String(msg).slice(0,160)):'')+'</div>';window.scrollTo(0,0);}
@@ -1880,7 +1881,7 @@ let WX={};
 const WX_ORDER=['sun','cloud','sunset','night','sun','rain','fog','cloud'];
 let wxForce=null;
 
-function clevWx(){try{const E=CY&&CY.village&&CY.village.clev;if(E&&E.mega&&CY.v===CY.myV&&!E.hitDone)return'storm';return null;}catch(e){return null;}}
+function clevWx(){return null;}
 function baseWx(){return'sun';}
 function dryRain(E){return E&&E.dz==='drought'&&baseWx()==='rain';}
 function weatherNow(){const E=CY&&CY.village&&CY.village.clev;return wxForce||(dryRain(E)?'rain':clevWx())||baseWx();}
@@ -2279,7 +2280,8 @@ m.material=M;
 }
 
 function MS(c,o){return new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6},o||{}));}
-let ANCH=null,ANCH_ON=false,ANCH_LITE=true;const PTR={x:-9999,y:-9999,t:0},MOVE_R2=270*270,MOVE_MS=4500;
+let ANCH=null,ANCH_ON=false,ANCH_LITE=true,MOTION=(()=>{try{return localStorage.getItem('gull_motion')==='1';}catch(e){return false;}})();
+function motionToggle(){MOTION=!MOTION;try{localStorage.setItem('gull_motion',MOTION?'1':'0');}catch(e){}const b=$('motBtn');if(b)b.textContent=MOTION?'🎬 움직임 켜짐':'⏸️ 움직임 꺼짐';toast(MOTION?'🎬 마을이 모두 움직여요 (조금 느려질 수 있어요)':'⏸️ 손가락·마우스 가까운 것만 움직여요 (빨라요)');}const PTR={x:-9999,y:-9999,t:0},MOVE_R2=270*270,MOVE_MS=4500;
 function mAdd(geo,mat,x,y,z,par){if(ANCH_ON)ANCH=par;const m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);if(!geo.boundingSphere)geo.computeBoundingSphere();m.castShadow=geo.boundingSphere.radius>.45;m.receiveShadow=true;try{texApply(m);}catch(e){}par.add(m);return m;}
 const SPH=(r,a,b)=>new THREE.SphereGeometry(r,a||24,b||18),BOX=(a,b,c)=>new THREE.BoxGeometry(a,b,c);
 
@@ -7447,12 +7449,15 @@ let HOV=null;const QF={f:0,n:0,s:0,done:0};window.cityLowQ=()=>{if(CLOWQ)return;
 if(LITE||load('gull_lowq')==='1')cityLowQ();$('liteB').textContent=LITE?'⚡':'✨';
 (function loop(now){requestAnimationFrame(loop);
 if(!$('cityScr').classList.contains('on')||($('jobOv').classList.contains('on')&&(JG&&!JG.end||$('g3c')))||$('jyC')||$('ssC')||$('hdC')){last=now;return;}
-const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;W.waves(t);W.wx.tick(t,tx,tz);if(S.fog){S.fog.far=Math.max(S.fog.far,dist*2.2);S.fog.near=Math.max(S.fog.near,dist*.9);}
+{const camMv=down||CF||(CITY&&CITY.fly)||Math.abs(ftx-tx)>.02||Math.abs(ftz-tz)>.02||dist!==(QF.ld||0),act0=performance.now()-PTR.t<MOVE_MS;QF.ld=dist;
+
+if(!camMv&&!act0&&!MOTION&&(QF.sk=(QF.sk||0)+1)%7){if(QF.sk%3===0)try{mgTick(S);}catch(e){}return;}}
+const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;if(MOTION||QF.f%2===0)W.waves(t);W.wx.tick(t,tx,tz);if(S.fog){S.fog.far=Math.max(S.fog.far,dist*2.2);S.fog.near=Math.max(S.fog.near,dist*.9);}
 W.wx.clouds.position.set(tx*.3,dist*.95+4,tz);if(down&&moved){tx=ftx;tz=ftz;}else{tx+=(ftx-tx)*Math.min(1,dt*5);tz+=(ftz-tz)*Math.min(1,dt*5);}
 marks.children.forEach((m,i)=>{m.position.y=m.userData.by+Math.abs(Math.sin(t*3+i))*.25;});
 QF.f++;if(!QF.done){QF.n++;QF.s+=dt;if(QF.n>=90){const av=QF.s/90;QF.n=QF.s=0;if(QF.s0>2)QF.done=1;if(av>.038){QF.s0=(QF.s0||0)+1;if(!CLOWQ)cityLowQ();else{R.setPixelRatio(QF.s0>1?.6:.8);W.size();}}}}
-if((!CLOWQ||QF.f%2===0)&&!(down&&moved&&QF.f%3)){const tt=t;ANCH_ON=false;const act=performance.now()-PTR.t<MOVE_MS,cr=cv.getBoundingClientRect(),near=e=>{if(!e.an)return true;if(!act)return false;const ob=e.an;if(e[1]==='fn'){if(!e.wp){e.wp=new THREE.Vector3();ob.getWorldPosition(e.wp);}pv.copy(e.wp);}else ob.getWorldPosition(pv);pv.project(C);if(pv.z>1)return false;return((pv.x+1)/2*cr.width-PTR.x)**2+((1-pv.y)/2*cr.height-PTR.y)**2<MOVE_R2;};
-VSPIN.forEach(e=>{if(!near(e))return;const[o,ax,sp]=e;if(ax==='rail')o.position.z=-50+((tt*sp)%1)*68;else if(ax==='sea')o.position.x=-45+((tt*sp)%1)*90;else if(ax==='fn')o(tt);else o.rotation[ax]+=sp*dt*(CLOWQ?2:1);});if(act||!ANCH_LITE)ROAM.forEach(f=>f(tt));}
+if((!CLOWQ||QF.f%2===0)&&!(down&&moved&&QF.f%3)){const tt=t;ANCH_ON=false;const act=performance.now()-PTR.t<MOVE_MS,cr=cv.getBoundingClientRect(),near=e=>{if(!e.an||MOTION)return true;if(!act)return false;const ob=e.an;if(e[1]==='fn'){if(!e.wp){e.wp=new THREE.Vector3();ob.getWorldPosition(e.wp);}pv.copy(e.wp);}else ob.getWorldPosition(pv);pv.project(C);if(pv.z>1)return false;return((pv.x+1)/2*cr.width-PTR.x)**2+((1-pv.y)/2*cr.height-PTR.y)**2<MOVE_R2;};
+VSPIN.forEach(e=>{if(!near(e))return;const[o,ax,sp]=e;if(ax==='rail')o.position.z=-50+((tt*sp)%1)*68;else if(ax==='sea')o.position.x=-45+((tt*sp)%1)*90;else if(ax==='fn')o(tt);else o.rotation[ax]+=sp*dt*(CLOWQ?2:1);});if(MOTION)ROAM.forEach(f=>f(tt));}
 if(QF.f%20===0&&Math.abs(dist-(QF.d||0))>.6){QF.d=dist;S.traverse(o=>{const u=o.userData;if(!u||!u.lbl)return;if(!u.h0)u.h0=o.scale.y;o.scale.y=u.h0*(u.nm?Math.min(1.4,Math.max(1,dist/20)):1)*(o===HOV?2.6:1);lblAr(o);});}
 const pa=performance.now()-LP.t<2600;if(!(down&&moved)&&QF.f%(pa?8:20)===0){const far=dist>36,rr=cv.getBoundingClientRect();const sr=32*Math.max(1,dist/22);S.traverse(o=>{const u=o.userData;if(LITE&&o.isSprite&&u&&!u.lbl&&!u.fac&&u.pid==null){o.getWorldPosition(pv);const h=Math.hypot(pv.x-ftx,pv.z-ftz)>sr;if(h&&o.visible){o.visible=false;u.zs=1;}else if(!h&&u.zs){o.visible=true;u.zs=0;}return;}if(!u||!u.lbl||u.keep||o===HOV||String(u.t||'').startsWith('🚨'))return;let hd=far||!pa;if(!hd){o.getWorldPosition(pv).project(C);const dx=(pv.x+1)/2*rr.width-LP.x,dy=(1-pv.y)/2*rr.height-LP.y;hd=pv.z>1||dx*dx+dy*dy>150*150;}if(hd&&o.visible){o.visible=false;o.userData.zh=1;}else if(!hd&&o.userData.zh){o.visible=true;o.userData.zh=0;}});}
 if(GUIDE_M){GUIDE_M.position.y=GUIDE_M.userData.by+Math.abs(Math.sin(t*4))*1.4;if(Date.now()>GUIDE_M.userData.until){S.remove(GUIDE_M);GUIDE_M=null;}}
@@ -7732,7 +7737,7 @@ let tickWas=false;
 drawNums(24);
 
 const INIT_KEY='gull_init_'+CLIENT_VER;
-function setData(d){setTimeout(()=>{try{const ok=SRV_OK(d.ver);$('verLine').innerHTML=`화면 <b>${CLIENT_VER}</b> · 서버 <b>${esc(String(d.ver||'?'))}</b> ${ok?'✅ 짝이 맞아요':'<span style="color:#e03131;font-weight:800">⚠️ Code.gs를 새 버전으로 배포해야 해요</span>'}`;}catch(e){}},0);HELP=d.help||HELP;CCH=d.cch||CCH;MENU12=d.menu12||MENU12;MAPF=d.mapf||MAPF;FSRC=d.fsrc||FSRC;TCH=d.tch||TCH;RIDE_HOW=d.ridehow||RIDE_HOW;JOB_HOW=Object.assign(d.jobhow||JOB_HOW,RIDE_HOW);FAC_ROLE=d.facrole||FAC_ROLE;FACS=d.facs||FACS;WX=d.wx||WX;ECON=d.econ||ECON;SY_RULES=d.syr||SY_RULES;FGM=d.fgm||FGM;WQ=d.wq||WQ;QD=d.qd||QD;PROB_INFO=QD.pi||{};PREP_ITEMS=QD.pp||[];SC3=QD.SC3||SC3;SC_KIND=QD.SC_KIND||SC_KIND;EXP_SPOTS=QD.EXP_SPOTS||EXP_SPOTS;EXP_SEC=QD.EXP_SEC||EXP_SEC;ST_COLORS=QD.ST_COLORS||ST_COLORS;ST_GPRE=QD.ST_GPRE||ST_GPRE;GROW_POS=QD.GROW_POS||GROW_POS;RIDE_META=QD.RIDE_META||RIDE_META;CL_LAY=QD.CL_LAY||CL_LAY;CL_TOOL=QD.CL_TOOL||CL_TOOL;MINI=QD.MINI||MINI;INC_POS=QD.INC_POS||INC_POS;SEADEV=QD.SEADEV||SEADEV;TK_SC=QD.TK_SC||TK_SC;try{wxSlots();}catch(e){}}
+function setData(d){setTimeout(()=>{const b=$('motBtn');if(b)b.textContent=MOTION?'🎬 움직임 켜짐':'⏸️ 움직임 꺼짐';},0);setTimeout(()=>{try{const ok=SRV_OK(d.ver);$('verLine').innerHTML=`화면 <b>${CLIENT_VER}</b> · 서버 <b>${esc(String(d.ver||'?'))}</b> ${ok?'✅ 짝이 맞아요':'<span style="color:#e03131;font-weight:800">⚠️ Code.gs를 새 버전으로 배포해야 해요</span>'}`;}catch(e){}},0);HELP=d.help||HELP;CCH=d.cch||CCH;MENU12=d.menu12||MENU12;MAPF=d.mapf||MAPF;FSRC=d.fsrc||FSRC;TCH=d.tch||TCH;RIDE_HOW=d.ridehow||RIDE_HOW;JOB_HOW=Object.assign(d.jobhow||JOB_HOW,RIDE_HOW);FAC_ROLE=d.facrole||FAC_ROLE;FACS=d.facs||FACS;WX=d.wx||WX;ECON=d.econ||ECON;SY_RULES=d.syr||SY_RULES;FGM=d.fgm||FGM;WQ=d.wq||WQ;QD=d.qd||QD;PROB_INFO=QD.pi||{};PREP_ITEMS=QD.pp||[];SC3=QD.SC3||SC3;SC_KIND=QD.SC_KIND||SC_KIND;EXP_SPOTS=QD.EXP_SPOTS||EXP_SPOTS;EXP_SEC=QD.EXP_SEC||EXP_SEC;ST_COLORS=QD.ST_COLORS||ST_COLORS;ST_GPRE=QD.ST_GPRE||ST_GPRE;GROW_POS=QD.GROW_POS||GROW_POS;RIDE_META=QD.RIDE_META||RIDE_META;CL_LAY=QD.CL_LAY||CL_LAY;CL_TOOL=QD.CL_TOOL||CL_TOOL;MINI=QD.MINI||MINI;INC_POS=QD.INC_POS||INC_POS;SEADEV=QD.SEADEV||SEADEV;TK_SC=QD.TK_SC||TK_SC;try{wxSlots();}catch(e){}}
 function onInit(d){setData(d);
 D=d;if(d.classSize!==24)drawNums(d.classSize);if(pick)pickNum(pick);
 const n=load('gull_num'),nm=load('gull_name'),bn=load('gull_ban');
