@@ -859,7 +859,9 @@ slowT=setTimeout(()=>{$('slow').style.display='block';},3500);
 }else{$('load').style.display='none';$('slow').style.display='none';}
 }
 
-const CLIENT_VER='12-17-최종',SRV_VER='12-17-분야',SRV_OK=v=>v===SRV_VER;
+const CLIENT_VER='12-17-큐브화살표',SRV_VER='12-17-분야',SRV_OK=v=>v===SRV_VER;
+
+setTimeout(()=>{try{if(!/github\.io/.test(location.host))return;fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/CLIENT_VER='([^']+)'/);if(!m||m[1]===CLIENT_VER)return;const k='upd_'+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1);const q=new URLSearchParams(location.search);q.set('v',m[1]);location.replace(location.pathname+'?'+q.toString());}).catch(()=>{});}catch(e){}},1500);
 function verWarn(fn,msg){const b=$('jsErr');b.style.display='block';const sv=(typeof D!=='undefined'&&D&&D.ver)||'?';
 b.innerHTML='⚠️ <b>Code.gs가 예전 버전이에요</b><br><span style="font-size:16px">Code.gs와 Index <b>두 파일 모두</b> 새 것으로 바꾸고 💾 저장한 뒤<br><b>배포 관리 → ✏️ → 버전: 새 버전</b>으로 배포해 주세요</span>'
 +'<div style="font-size:13px;margin-top:6px;color:#555;text-align:left">🔎 선생님 확인용 · 서버(Code.gs): <b>'+esc(String(sv))+'</b> / 화면(Index): <b>'+CLIENT_VER+'</b>'+(fn?' · 없는 기능: <b>'+esc(fn)+'</b>':'')+(msg?'<br>'+esc(String(msg).slice(0,160)):'')+'</div>';window.scrollTo(0,0);}
@@ -1038,7 +1040,7 @@ b.style.display='';b.innerHTML=`<b>🗺️ 미래 지도</b> <span class="small"
 function ccPop(id){const c=CCH.find(x=>x.id===id);if(!c)return openCC(id);store('fm_'+id+ME.num,'1');sfx('sparkle');const n=fmFound();
 $('whoBox').innerHTML=`<div style="font-size:60px">${c.e}</div><div class="h">${c.t}</div><div class="card" style="text-align:left;font-size:16px;background:#fff4e6">🔮 <b>미래에는</b> ${c.life}</div>${c.menu?`<div class="card" style="text-align:left;font-size:16px">🍱 <b>급식</b> ${c.menu}</div>`:''}${c.act?`<div class="card" style="text-align:left;font-size:16px;background:#e6fcf5">🙋 <b>우리가 할 일</b> ${c.act}</div>`:''}
 <div style="font-size:17px;margin:6px 0">✅ 찾았어요! <b>${n}/${CCH.length-1}</b></div><button class="btn" onclick="$('whoOv').classList.remove('on');fmHud()">🔍 계속 찾기</button>${n>=5?`<button class="btn gr" onclick="$('whoOv').classList.remove('on');openCC('sheet')">📝 기후 학습지에 쓰기</button>`:''}`;$('whoOv').classList.add('on');}
-function goBack(){if(NAVHUB==='home')go('home');else openCity();}
+function goBack(){if(ME&&ME.guest){if(CITY){go('cityScr');try{CITY.size();}catch(e){}}else go('home');return;}if(NAVHUB==='home')go('home');else openCity();}
 
 function topOv(){let t=null,z=-1;document.querySelectorAll('.ov.on').forEach(e=>{const cs=getComputedStyle(e);if(cs.display==='none')return;const zi=+cs.zIndex||0;if(zi>=z){z=zi;t=e;}});return t;}
 function closeTop(){const o=topOv();if(!o)return false;if(o.id==='jobOv'&&typeof jobClose==='function')jobClose();else o.classList.remove('on');try{sfx('tap');}catch(e){}return true;}
@@ -1933,7 +1935,7 @@ W.wx={clouds,apply,tick,refreshGlows:()=>{glows=null;const k=cur;cur=null;apply(
 }
 
 function world3D(cv,sky){
-const R=new THREE.WebGLRenderer({canvas:cv,antialias:!LITE});R.setPixelRatio(Math.min(2,window.devicePixelRatio||1));R.shadowMap.enabled=!LITE;
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:!LITE,powerPreference:'high-performance'});R.setPixelRatio(LITE?1:Math.min(2,window.devicePixelRatio||1));R.shadowMap.enabled=!LITE;
 const S=new THREE.Scene();S.background=new THREE.Color(sky);S.fog=new THREE.Fog(sky,24,60);
 const C=new THREE.PerspectiveCamera(45,1,.1,200);
 const hemi=new THREE.HemisphereLight(0xffffff,0x6f9fd6,.85);S.add(hemi);
@@ -4731,7 +4733,7 @@ $('whoBox').innerHTML=`<div class="h">👑 시장 선거</div>${body}<button cla
 function elRunHtml(){const P=ELEC.pledges||[];return`<div class="card" style="background:#e7f5ff;margin-top:6px"><b>🙋 시장 후보로 나가기 · 공약을 골라요</b><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px">${P.map((p,i)=>`<button class="ib" style="font-size:13px;${elPl===i?'background:#ffd43b':''}" onclick="elPl=${i};elDraw()">${p}</button>`).join('')}</div><button class="btn" style="margin-top:6px" onclick="elRun()">🙋 출마하기</button></div>`;}
 async function elRun(){if(elPl===null)return toast('👆 공약을 먼저 골라요');try{ELEC=await call('elecRun',ME.num,ELEC.pledges[elPl]);ELEC.got=Date.now();sfx('fanfare');toast('🙋 시장 후보가 되었어요! 친구들에게 공약을 알려요');elDraw();elecChip();}catch(e){toast(e.message||'다시 해 봐요');}}
 async function elVote(n){try{ELEC=await call('elecVote',ME.num,n);ELEC.got=Date.now();sfx('cheer');toast('🗳️ 투표했어요!');elDraw();elecChip();}catch(e){toast(e.message||'다시 해 봐요');}}
-async function elBuild(id){try{ELEC=await call('mayorBuild',ME.num,id);ELEC.got=Date.now();sfx('hammer');$('whoOv').classList.remove('on');try{CY=await call('getCity',ME.num);if(CITY)CITY.sync();}catch(e){}pjGo(id,true);}catch(e){toast(e.message||'다시 해 봐요');}}
+async function elBuild(id){try{ELEC=await call('mayorBuild',ME.num,id);ELEC.got=Date.now();sfx('hammer');$('whoOv').classList.remove('on');try{CY=await call('getCity',ME.num);if(CITY)CITY.sync();}catch(e){}pjGo(id,false);}catch(e){toast(e.message||'다시 해 봐요');}}
 function elecChip(){const sc=$('cityScr');if(!sc)return;let b=$('elecChip');const E=ELEC;if(!E||(E.st!=='vote'&&E.st!=='mayor')){if(b)b.remove();return;}
 if(!b){b=document.createElement('button');b.id='elecChip';b.className='glass alive';b.onclick=openElec;b.style.cssText='position:absolute;top:342px;left:10px;z-index:4;font-size:16px;font-weight:800;padding:8px 14px;border-radius:99px;border:0;color:#222';sc.appendChild(b);}
 b.style.background=E.st==='vote'?'#ffd43b':'#ffc078';b.textContent=E.st==='vote'?`🗳️ 시장 선거 중! ${E.myVote?'✅':'투표하러 가요'}`:`👑 ${E.mayor.name} 시장 · ${elLeft(E.mayor.end)}분`;}
@@ -4772,7 +4774,7 @@ pjSign(g,id,sy);});
 try{pjCeleCheck(built);}catch(e){}}
 
 function pjCeleCheck(built){if(!CY||CY.v!==CY.myV||!ME||ME.guest)return;const key='pjSeen'+CY.v+ME.num,seen=JSON.parse(load(key)||'{}'),cnt={};let neu=null;
-built.forEach(id=>{cnt[id]=(cnt[id]||0)+1;const k=id+'#'+cnt[id];if(!seen[k]){seen[k]=1;neu=id;}});store(key,JSON.stringify(seen));if(neu)setTimeout(()=>pjGo(neu,true),1800);}
+built.forEach(id=>{cnt[id]=(cnt[id]||0)+1;const k=id+'#'+cnt[id];if(!seen[k]){seen[k]=1;neu=id;}});store(key,JSON.stringify(seen));}
 function pjGo(id,cele){const p=PJ3B[id];if(!p)return;const I=PJ_INFO[id]||['🏗️',id,0];const go2=()=>{try{CITY.look(p[0],p[1]);CITY.zoom(id==='cctv'||id==='lamp'?2:1.3);}catch(e){}
 if(cele){sfx('fanfare');const G=CITY.S,cf=[];for(let i=0;i<24;i++){const q=emojiSprite(['🎉','✨','🎊','🪙','⭐'][i%5],1);q.position.set(p[0],3,p[1]);G.add(q);cf.push(q);}const t0={v:0};
 VSPIN.push([t=>{if(!t0.v)t0.v=t;const d=t-t0.v;cf.forEach((q,i)=>{const a=i*.26,u=Math.min(1,d/3);q.position.set(p[0]+Math.cos(a)*u*7,3+Math.sin(u*Math.PI)*7,p[1]+Math.sin(a)*u*7);q.visible=d<3.2;});},'fn']);
@@ -5133,7 +5135,7 @@ function openCube(){if(!window.THREE)return toast('3D를 불러오는 중이에�
 $('cubOv').style.display='';$('cubOv').classList.add('on');cbIntro();sfx&&sfx('pop');}
 function cbIntro(){cbStop();const mx=cbMax();$('cubBox').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:20px">🧊 그림 큐브 3×3</b><button class="ib" onclick="cbClose()">✖</button></div>
 <div style="display:flex;gap:6px;justify-content:center;margin:8px 0;flex-wrap:wrap">${[0,1,2,3,4,5].map(i=>`<div style="text-align:center"><canvas data-cbp="${i}" width="84" height="84" style="border-radius:10px;border:3px solid #dee2e6"></canvas><div style="font-size:11px">${CB_PN[i]}</div></div>`).join('')}</div>
-<div style="font-size:15px;line-height:1.5">👆 <b>큐브를 손가락으로 밀면</b> 한 줄이 돌아가요 · 빈 곳을 밀면 큐브 전체가 돌아가요<br>섞인 큐브를 다시 맞춰서 <b>여섯 그림을 완성!</b></div>
+<div style="font-size:15px;line-height:1.5">👆 <b>조각을 톡 누르면</b> 화살표가 나와요 → <b style="color:#f76707">주황 화살표</b>는 주황 줄, <b style="color:#1c7ed6">파랑 화살표</b>는 파랑 줄이 돌아가요<br>빈 곳을 밀면 큐브 전체가 돌아가요 (손가락으로 밀어서 돌려도 돼요)<br>섞인 큐브를 다시 맞춰서 <b>여섯 그림을 완성!</b></div>
 <div style="font-weight:900;margin:8px 0 4px">⭐ 단계 고르기 (${mx}단계까지 열림)</div><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">${CB_MV.map((m,i)=>`<button class="ib" ${i+1>mx?'disabled style="opacity:.4"':'style="background:'+(i<3?'#d3f9d8':i<6?'#fff3bf':i<8?'#ffd8a8':'#ffc9c9')+'"'} onclick="cbStart(${i+1})"><b>${i+1+'단계'}</b><br><span style="font-size:11px">${i+1>mx?'🔒':m+'번 섞기'}</span></button>`).join('')}</div>
 <div id="cubRk" class="small c" style="margin-top:6px"></div>`;
 document.querySelectorAll('[data-cbp]').forEach(c=>c.getContext('2d').drawImage(cbPic(+c.dataset.cbp),0,0,84,84));
@@ -5144,7 +5146,7 @@ function cbStart(lv){cbStop();const h=Math.min(innerHeight-190,560);
 $('cubBox').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:18px">🧊 ${lv}단계</b><span style="font-weight:800">👣 <span id="cubMvN">0</span>번 · ⏱️ <span id="cubT">0</span>초</span><button class="ib" onclick="cbIntro()">✖</button></div>
 <div style="position:relative"><canvas id="cubC" style="width:100%;height:${h}px;display:block;touch-action:none;border-radius:14px;background:radial-gradient(#e7f5ff,#a5d8ff)"></canvas><div id="cubMsg" style="position:absolute;left:0;right:0;top:10px;text-align:center;font-weight:900;font-size:18px;color:#1864ab;pointer-events:none">섞는 중… 🌀</div></div>
 <div style="display:flex;gap:6px;justify-content:center;margin-top:6px;flex-wrap:wrap"><button class="ib" id="cubHint" style="background:#fff3bf" onclick="cbHint()">💡 힌트</button><button class="ib" onclick="cbUndo()">↩️ 되돌리기</button><button class="ib" onclick="cbView()">🔄 정면 보기</button><button class="ib" onclick="cbPeek()">👀 그림 보기</button><button class="ib" onclick="cbStart(${lv})">🌀 다시 섞기</button></div>`;
-const cv=$('cubC'),w=cv.clientWidth,R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.setSize(w,h,false);
+const cv=$('cubC'),w=cv.clientWidth,R=new THREE.WebGLRenderer({canvas:cv,antialias:!LITE,alpha:true});R.setPixelRatio(Math.min(LITE?1.25:2,devicePixelRatio||1));R.setSize(w,h,false);
 const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(36,w/h,.1,100);cam.position.set(0,0,10.5);S.add(new THREE.AmbientLight(0xffffff,.75));const dl=new THREE.DirectionalLight(0xffffff,.45);dl.position.set(3,5,6);S.add(dl);
 const G=new THREE.Group();S.add(G);G.rotation.set(.5,-.6,0);const tex=CB_FACE.map(f=>{const t=new THREE.CanvasTexture(cbPic(f.p));return t;});
 const body=new THREE.MeshLambertMaterial({color:0x1b1b1f}),box=new THREE.BoxGeometry(.97,.97,.97),cubies=[];
@@ -5164,29 +5166,47 @@ C.anim=()=>{let k=Math.min(1,(performance.now()-t0)/ms);k=k<.5?2*k*k:1-Math.pow(
 if(k>=1){C.anim=null;L.forEach(c=>{C.G.attach(c);c.position.set(Math.round(c.position.x),Math.round(c.position.y),Math.round(c.position.z));const e=c.matrix.elements;c.updateMatrix();const q=c.quaternion;const M=new THREE.Matrix4().makeRotationFromQuaternion(q),me=M.elements;for(let j=0;j<16;j++)me[j]=Math.round(me[j]);q.setFromRotationMatrix(M);});C.G.remove(piv);C.busy=0;C.dirty=1;
 if(rec){C.mv++;C.hist.push([ax,layer,sg]);if(rec!==2)C.stk.push([ax,layer,sg]);$('cubMvN')&&($('cubMvN').textContent=C.mv);cbCheck();}done&&done();}};}
 function cbSolved(){const q0=CBX.cubies[0].quaternion;return CBX.cubies.every(c=>Math.abs(c.quaternion.dot(q0))>.999&&c.userData.home.clone().applyQuaternion(q0).distanceTo(c.position)<.1);}
-function cbCheck(){if(!CBX||CBX.scr||CBX.won||!cbSolved())return;const C=CBX;C.won=1;clearInterval(C.tm);const sec=Math.floor((Date.now()-C.t0)/1000),n=CB_MV[C.lv-1],sc=Math.max(C.lv*5,C.lv*10+Math.max(0,10-Math.max(0,C.mv-n))+Math.max(0,5-Math.floor(sec/30))-C.used*3);
+function cbCheck(){if(!CBX||CBX.scr||CBX.won||!cbSolved())return;const C=CBX;C.won=1;clearInterval(C.tm);C.sel=null;cbTint();if($('cubAr'))$('cubAr').innerHTML='';const sec=Math.floor((Date.now()-C.t0)/1000),n=CB_MV[C.lv-1],sc=Math.max(C.lv*5,C.lv*10+Math.max(0,10-Math.max(0,C.mv-n))+Math.max(0,5-Math.floor(sec/30))-C.used*3);
 const mx=cbMax();if(C.lv>=mx&&C.lv<10){try{localStorage.setItem('cube_'+ME.num,C.lv+1);}catch(e){}}
 sfx&&sfx('fanfare');let sp=0;C.anim=()=>{sp+=.02;C.G.rotation.y+=.03;C.dirty=1;if(sp>3)C.anim=null;};
 setTimeout(()=>{if(CBX!==C)return;$('cubMsg').innerHTML='';$('cubC').parentNode.insertAdjacentHTML('beforeend',`<div class="card" style="background:#d3f9d8f0;padding:8px;position:absolute;left:8px;right:8px;bottom:8px;max-height:92%;overflow:auto"><div style="font-size:22px;font-weight:900">🎉 완성! ${sc}점</div><div class="small">⭐${C.lv}단계 · 👣${C.mv}번 · ⏱️${sec}초${C.lv>=mx&&C.lv<10?` · 🔓 ${C.lv+1}단계가 열렸어요!`:''}</div><div style="display:flex;gap:6px;justify-content:center;margin-top:6px">${C.lv<10?`<button class="ib" style="background:#ffe066" onclick="cbStart(${C.lv+1})">⏭️ ${C.lv+1}단계 도전</button>`:''}<button class="ib" onclick="cbStart(${C.lv})">🔁 다시</button><button class="ib" onclick="cbIntro()">🏠 처음</button></div><div id="cubRk2"></div></div>`);},1400);
 if(ME&&!ME.guest)call('expScore',ME.num,'arc_cube',sc).then(R=>{setTimeout(()=>{if($('cubRk2'))$('cubRk2').outerHTML=rkHtml(R).replace(/<button[\s\S]*<\/button>/,'');},1500);}).catch(()=>{});}
-function cbUndo(){if(!CBX||CBX.busy||CBX.scr||CBX.won)return;const h=CBX.hist.pop();if(!h)return sfx&&sfx('boing');CBX.stk.pop();cbTurn(h[0],h[1],-h[2],180,()=>{CBX.mv++;$('cubMvN').textContent=CBX.mv;});}
+function cbUndo(){if(!CBX||CBX.busy||CBX.scr||CBX.won)return;cbSel(null);const h=CBX.hist.pop();if(!h)return sfx&&sfx('boing');CBX.stk.pop();cbTurn(h[0],h[1],-h[2],180,()=>{CBX.mv++;$('cubMvN').textContent=CBX.mv;});}
 function cbHintBtn(){const b=$('cubHint');if(!b||!CBX)return;const h=CBX.hint;b.textContent=h>=99?'💡 힌트':`💡 힌트 ${h}`;b.disabled=h<=0;b.style.opacity=h<=0?.4:1;}
-function cbHint(){const C=CBX;if(!C||C.busy||C.scr||C.won)return;if(C.hint<=0)return sfx&&sfx('boing');const h=C.stk.pop();if(!h)return;if(C.hint<99)C.hint--;C.used++;cbHintBtn();$('cubMsg').textContent='💡 이렇게 돌리면 돼요!';cbTurn(h[0],h[1],-h[2],650,()=>{C.hist=[];cbCheck();setTimeout(()=>{if($('cubMsg')&&!C.won)$('cubMsg').textContent='';},1200);},2);}
-function cbView(){if(!CBX)return;const G=CBX.G,a=G.rotation.x,b=G.rotation.y,t0=performance.now();CBX.anim=()=>{const k=Math.min(1,(performance.now()-t0)/300);G.rotation.x=a+(.5-a)*k;G.rotation.y=b+(-.6-b)*k;CBX.dirty=1;if(k>=1)CBX.anim=null;};}
+function cbHint(){const C=CBX;if(!C||C.busy||C.scr||C.won)return;cbSel(null);if(C.hint<=0)return sfx&&sfx('boing');const h=C.stk.pop();if(!h)return;if(C.hint<99)C.hint--;C.used++;cbHintBtn();$('cubMsg').textContent='💡 이렇게 돌리면 돼요!';cbTurn(h[0],h[1],-h[2],650,()=>{C.hist=[];cbCheck();setTimeout(()=>{if($('cubMsg')&&!C.won)$('cubMsg').textContent='';},1200);},2);}
+function cbView(){if(!CBX)return;cbSel(null);const G=CBX.G,a=G.rotation.x,b=G.rotation.y,t0=performance.now();CBX.anim=()=>{const k=Math.min(1,(performance.now()-t0)/300);G.rotation.x=a+(.5-a)*k;G.rotation.y=b+(-.6-b)*k;CBX.dirty=1;if(k>=1)CBX.anim=null;};}
 function cbPeek(){if(!CBX)return;const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:#000a;z-index:90;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:20px';d.onclick=()=>d.remove();
 [0,1,2,3,4,5].forEach(i=>{const c=cbPic(i);c.style.cssText='width:min(28vw,170px);border-radius:12px;border:4px solid #fff';const w=document.createElement('div');w.style.cssText='text-align:center;color:#fff;font-weight:800';w.appendChild(c);w.insertAdjacentHTML('beforeend','<div>'+CB_PN[i]+'</div>');d.appendChild(w);});
 d.insertAdjacentHTML('beforeend','<div style="width:100%;text-align:center;color:#fff">아무 곳이나 누르면 닫혀요</div>');document.body.appendChild(d);}
+function cbScr(p){const cv=$('cubC'),v=CBX.G.localToWorld(p.clone()).project(CBX.cam),r=cv.getBoundingClientRect();return[(v.x+1)/2*r.width,(1-v.y)/2*r.height];}
+function cbTint(){if(!CBX)return;CBX.cubies.forEach(c=>c.children.forEach(m=>{m.material.emissive.setHex(0);m.material.color.setHex(0xffffff);}));const S=CBX.sel;if(!S)return;CBX.cubies.forEach(c=>c.children.forEach(m=>m.material.color.setHex(0x5a5a5a)));
+S.ax.forEach((ax,i)=>{const col=[0xffc078,0x9be7ff][i];CBX.cubies.filter(c=>Math.round(c.position.getComponent(ax))===S.ly[i]).forEach(c=>c.children.forEach(m=>m.material.color.setHex(col)));});
+S.m.material.color.setHex(0xffffff);S.m.material.emissive.setHex(0x665500);CBX.dirty=1;}
+function cbSel(m){const C=CBX,box=$('cubAr');if(!C||!box)return;box.innerHTML='';C.sel=null;if(!m||C.scr||C.won){cbTint();return;}
+C.G.updateMatrixWorld(true);const p=C.G.worldToLocal(m.getWorldPosition(new THREE.Vector3())),nl=new THREE.Vector3(0,0,1).transformDirection(m.matrixWorld).transformDirection(new THREE.Matrix4().copy(C.G.matrixWorld).invert()),n=[nl.x,nl.y,nl.z].map(Math.round);
+if(nl.clone().transformDirection(C.G.matrixWorld).z<.05){cbTint();return;}
+const axs=[0,1,2].filter(ax=>n[ax]===0),s0=cbScr(p),arr=[];
+axs.forEach(ax=>{const t=new THREE.Vector3().crossVectors(new THREE.Vector3().setComponent(ax,1),p).normalize(),s1=cbScr(p.clone().add(t.multiplyScalar(.5)));let dx=s1[0]-s0[0],dy=s1[1]-s0[1];const l=Math.hypot(dx,dy)||1;arr.push({ax,dx:dx/l,dy:dy/l});});
+arr.sort((A,B)=>Math.abs(B.dx)-Math.abs(A.dx));
+C.sel={m,ax:arr.map(o=>o.ax),ly:arr.map(o=>Math.round(p.getComponent(o.ax)))};cbTint();
+const cvr=$('cubC').getBoundingClientRect(),R=Math.max(56,Math.min(90,cvr.width*.09));
+arr.forEach((o,i)=>[1,-1].forEach(sg=>{const x=s0[0]+o.dx*sg*R,y=s0[1]+o.dy*sg*R,ang=Math.atan2(o.dy*sg,o.dx*sg)*180/Math.PI,b=document.createElement('button');
+b.textContent='➜';b.style.cssText=`position:absolute;left:${x}px;top:${y}px;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;border:3px solid #fff;font-size:30px;font-weight:900;line-height:1;color:#fff;background:${i?'#1c7ed6':'#f76707'};box-shadow:0 3px 8px #0006;pointer-events:auto;transform:rotate(${ang}deg);touch-action:manipulation;padding:0`;
+b.onpointerdown=e=>{e.stopPropagation();e.preventDefault();if(C.busy)return;box.innerHTML='';const ly=C.sel.ly[i];C.sel=null;cbTint();cbTurn(o.ax,ly,sg,260,null,1);};
+box.appendChild(b);}));
+const d=document.createElement('div');d.style.cssText=`position:absolute;left:${s0[0]}px;top:${s0[1]}px;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:4px solid #ffe066;box-shadow:0 0 10px #ffe066;pointer-events:none`;box.appendChild(d);}
 function cbInput(cv){const ray=new THREE.Raycaster(),v2=new THREE.Vector2();let st=null;
-const pick=e=>{const r=cv.getBoundingClientRect();v2.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(v2,CBX.cam);return ray.intersectObjects(CBX.cubies,true)[0];};
-const scr=p=>{const v=CBX.G.localToWorld(p.clone()).project(CBX.cam),r=cv.getBoundingClientRect();return[(v.x+1)/2*r.width,(1-v.y)/2*r.height];};
-cv.addEventListener('pointerdown',e=>{if(!CBX)return;cv.setPointerCapture(e.pointerId);const h=pick(e);st={x:e.clientX,y:e.clientY,h:h&&!CBX.scr&&!CBX.won?h:null,done:0,rx:CBX.G.rotation.x,ry:CBX.G.rotation.y};if(st.h){const p=CBX.G.worldToLocal(h.point.clone()),nw=h.face.normal.clone().transformDirection(h.object.matrixWorld),nl=nw.transformDirection(new THREE.Matrix4().copy(CBX.G.matrixWorld).invert());st.p=p;st.n=[Math.round(nl.x),Math.round(nl.y),Math.round(nl.z)];}});
-cv.addEventListener('pointermove',e=>{if(!st||st.done||!CBX)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;
-if(!st.h){CBX.G.rotation.y=st.ry+dx*.01;CBX.G.rotation.x=Math.max(-1.3,Math.min(1.3,st.rx+dy*.01));CBX.dirty=1;return;}
-if(Math.hypot(dx,dy)<14||CBX.busy)return;st.done=1;const n=st.n,s0=scr(st.p);let best=null;
+cv.insertAdjacentHTML('afterend','<div id="cubAr" style="position:absolute;inset:0;pointer-events:none;overflow:hidden"></div>');
+const pick=e=>{const r=cv.getBoundingClientRect();v2.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(v2,CBX.cam);const h=ray.intersectObjects(CBX.cubies,true)[0];return h&&h.object.parent!==CBX.G?h:null;};
+const scr=cbScr;
+cv.addEventListener('pointerdown',e=>{if(!CBX)return;cv.setPointerCapture(e.pointerId);const h=pick(e);st={x:e.clientX,y:e.clientY,h:h&&!CBX.scr&&!CBX.won?h:null,done:0,mv:0,rx:CBX.G.rotation.x,ry:CBX.G.rotation.y};if(st.h){const p=CBX.G.worldToLocal(h.point.clone()),nw=h.face.normal.clone().transformDirection(h.object.matrixWorld),nl=nw.transformDirection(new THREE.Matrix4().copy(CBX.G.matrixWorld).invert());st.p=p;st.n=[Math.round(nl.x),Math.round(nl.y),Math.round(nl.z)];}});
+cv.addEventListener('pointermove',e=>{if(!st||st.done||!CBX)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;if(Math.hypot(dx,dy)>8)st.mv=1;
+if(!st.h){if(!st.mv)return;if($('cubAr'))$('cubAr').innerHTML='';CBX.G.rotation.y=st.ry+dx*.01;CBX.G.rotation.x=Math.max(-1.3,Math.min(1.3,st.rx+dy*.01));CBX.dirty=1;return;}
+if(Math.hypot(dx,dy)<24||CBX.busy)return;st.done=1;$('cubAr').innerHTML='';const n=st.n,s0=scr(st.p);let best=null;
 [0,1,2].forEach(ax=>{if(n[ax]!==0)return;const a=new THREE.Vector3().setComponent(ax,1),t=new THREE.Vector3().crossVectors(a,st.p).normalize(),s1=scr(st.p.clone().add(t.multiplyScalar(.4))),sx=s1[0]-s0[0],sy=s1[1]-s0[1],ln=Math.hypot(sx,sy)||1,d=(sx*dx+sy*dy)/ln/Math.hypot(dx,dy);
 if(!best||Math.abs(d)>Math.abs(best.d))best={ax,d};});
-if(best)cbTurn(best.ax,Math.round(st.p.getComponent(best.ax)),best.d>0?1:-1,170,null,1);});
-const up=()=>{st=null;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);}
+if(best){const m=st.h.object;CBX.sel=null;cbTint();cbTurn(best.ax,Math.round(st.p.getComponent(best.ax)),best.d>0?1:-1,170,null,1);}});
+const up=()=>{if(st&&CBX&&!st.mv&&!st.done){if(st.h){sfx&&sfx('tick');cbSel(st.h.object);}else cbSel(null);}else if(st&&CBX&&!st.h&&st.mv&&CBX.sel)cbSel(CBX.sel.m);st=null;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>{st=null;});}
 JOBG.arc_slide={init(G){const D=G.data;D.n=0;const next=()=>{const N=(G.lv||1)>=3?4:3;D.N=N;D.pic=slidePic(D.n);const t=[...Array(N*N).keys()];D.t=t.slice();let e=N*N-1;for(let k=0;k<(N===3?60:110)+(G.lv||1)*20;k++){const nb=[e-1,e+1,e-N,e+N].filter(j=>j>=0&&j<N*N&&!(j%N===N-1&&e%N===0)&&!(j%N===0&&e%N===N-1));const j=nb[Math.floor(Math.random()*nb.length)];[D.t[e],D.t[j]]=[D.t[j],D.t[e]];e=j;}D.e=e;D.mv=0;draw();};
 const draw=()=>{const N=D.N,sz=Math.min(360,innerWidth*.8);$('jgA').innerHTML=`<div style="display:flex;gap:10px;justify-content:center;align-items:flex-start;flex-wrap:wrap"><div id="sdB" style="position:relative;width:${sz}px;height:${sz}px;background:#495057;border-radius:12px;touch-action:manipulation"></div><div style="text-align:center"><canvas id="sdP" width="110" height="110" style="border-radius:10px;border:3px solid #dee2e6"></canvas><div class="small">완성 그림</div><div style="font-size:16px;font-weight:800;margin-top:4px">👣 <span id="sdM">${D.mv}</span>번</div><div class="small">🧩 ${D.n}장 완성</div></div></div>`;
 $('sdP').getContext('2d').drawImage(D.pic,0,0,110,110);const B=$('sdB'),cs=sz/N;
@@ -6561,20 +6581,22 @@ const cv=$('jyC'),w=cv.clientWidth||400,R=new THREE.WebGLRenderer({canvas:cv,ant
 const S=new THREE.Scene();S.background=new THREE.Color(bg);S.fog=new THREE.Fog(bg,90,220);const C=new THREE.PerspectiveCamera(w/h<1?66:w/h<1.4?56:48,w/h,.1,300);
 S.add(new THREE.HemisphereLight(0xffffff,0x6a8a4a,.42));const sun=new THREE.DirectionalLight(0xfff4e0,.78);sun.position.set(10,20,12);S.add(sun);
 const J={R,S,C,cv,h,upd:[],fx:[],tw:null,cp:new THREE.Vector3(0,22,30),cl:new THREE.Vector3(0,0,0),ray:new THREE.Raycaster(),m:new THREE.Vector2(),stop:0,i:0};
-J.pick=(e,list)=>{const r=cv.getBoundingClientRect();J.m.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);J.ray.setFromCamera(J.m,C);return J.ray.intersectObjects(list,true)[0];};
+J.pick=(e,list)=>{const r=cv.getBoundingClientRect();J.m.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);J.ray.setFromCamera(J.m,C);const h=J.ray.intersectObjects(list,true)[0];if(h)return h;
+let best=null,bd=Math.max(60,r.width*.07);list.forEach(o=>{if(!o||!o.getWorldPosition)return;const v=o.getWorldPosition(new THREE.Vector3()).project(C),d=Math.hypot((v.x+1)/2*r.width-(e.clientX-r.left),(1-v.y)/2*r.height-(e.clientY-r.top));if(d<bd){bd=d;best={object:o};}});return best;};
 J.go=(p,l,d)=>{J.tw={p0:J.cp.clone(),l0:J.cl.clone(),p1:new THREE.Vector3(...p),l1:new THREE.Vector3(...l),t:0,d:d||1.3};};
 J.cap=(t)=>{$('jyCap').innerHTML=t;$('jyCap').animate([{transform:'scale(.9)'},{transform:'scale(1)'}],{duration:250});};
 J.steps=(L,k)=>{$('jySt').innerHTML=L.map((e,i)=>`<span style="font-size:${i===k?26:18}px;background:${i<k?'#b2f2bb':i===k?'#ffe066':'#ffffffcc'};border-radius:10px;padding:2px 5px">${e}</span>`).join('');};
 J.pop=(p,txt,col)=>{const v=p.clone().project(C),d=document.createElement('div');d.className='jgPop';d.textContent=txt;d.style.color=col||'#1f8a50';d.style.left=((v.x+1)/2*100)+'%';d.style.top=((1-v.y)/2*100)+'%';$('jyO').appendChild(d);setTimeout(()=>d.remove(),800);};
 J.burst=(p,col,n,sz)=>{for(let i=0;i<(n||14);i++){const m=new THREE.Mesh(SPH(sz||.15,6,5),new THREE.MeshBasicMaterial({color:Array.isArray(col)?col[i%col.length]:col,transparent:true}));m.position.copy(p);S.add(m);m.userData={v:new THREE.Vector3((Math.random()-.5)*6,Math.random()*5+2,(Math.random()-.5)*6),life:.9};J.fx.push(m);}};
-J.ring=(o)=>{const r=new THREE.Mesh(new THREE.TorusGeometry(1.6,.12,8,32),new THREE.MeshBasicMaterial({color:0xffd43b,transparent:true}));r.rotation.x=Math.PI/2;S.add(r);J.hint=r;J.hintO=o;};
+J.ring=(o)=>{const bs=new THREE.Box3().setFromObject(o).getBoundingSphere(new THREE.Sphere()),rr=Math.min(3.2,Math.max(1.2,bs.radius*1.25));const r=new THREE.Mesh(new THREE.TorusGeometry(rr,Math.max(.12,rr*.08),8,40),new THREE.MeshBasicMaterial({color:0xff922b,transparent:true,depthTest:false}));r.renderOrder=9;S.add(r);J.hint=r;J.hintO=o;
+let f=$('jyFg');if(!f){f=document.createElement('div');f.id='jyFg';f.textContent='👆';f.style.cssText='position:absolute;font-size:46px;pointer-events:none;transform:translate(-20%,10%);filter:drop-shadow(0 2px 3px #0006);z-index:3';$('jyO').appendChild(f);}f.style.display='';};
 J.tap=f=>{cv.onpointerdown=e=>f(e);};
 let last=performance.now();const loop=()=>{if(J.stop||!$(scr).classList.contains('on')||!cv.isConnected){try{R.dispose();R.forceContextLoss();}catch(e){}return;}const now=performance.now(),dt=Math.min(.05,(now-last)/1000),t=now/1000;last=now;
 if(J.tw){const T=J.tw;T.t=Math.min(1,T.t+dt/T.d);const k=T.t<.5?2*T.t*T.t:1-Math.pow(-2*T.t+2,2)/2;J.cp.lerpVectors(T.p0,T.p1,k);J.cl.lerpVectors(T.l0,T.l1,k);if(T.t>=1)J.tw=null;}
-C.position.copy(J.cp);C.lookAt(J.cl);if(J.hint){if(J.hintO&&J.hintO.parent){J.hintO.getWorldPosition(J.hint.position);J.hint.position.y+=.2;}const s=1+Math.sin(t*5)*.15;J.hint.scale.set(s,s,s);J.hint.material.opacity=.6+Math.sin(t*5)*.3;}
+C.position.copy(J.cp);C.lookAt(J.cl);if(J.hint){if(J.hintO&&J.hintO.parent){new THREE.Box3().setFromObject(J.hintO).getCenter(J.hint.position);}J.hint.quaternion.copy(C.quaternion);const s=1+Math.sin(t*5)*.12;J.hint.scale.set(s,s,s);J.hint.material.opacity=.65+Math.sin(t*5)*.3;const f=$('jyFg');if(f){const v=J.hint.position.clone().project(C);f.style.left=((v.x+1)/2*100)+'%';f.style.top=((1-v.y)/2*100+Math.sin(t*6)*1.5)+'%';}}
 J.upd.forEach(f=>f(dt,t));J.fx=J.fx.filter(m=>{const u=m.userData;u.life-=dt;u.v.y-=10*dt;m.position.addScaledVector(u.v,dt);m.material.opacity=Math.max(0,u.life/.9);if(u.life<=0){S.remove(m);return false;}return true;});
 R.render(S,C);requestAnimationFrame(loop);};requestAnimationFrame(loop);JY=J;return J;}
-function jyHintOff(J){if(J.hint){J.S.remove(J.hint);J.hint=null;}}
+function jyHintOff(J){if(J.hint){J.S.remove(J.hint);J.hint=null;}const f=$('jyFg');if(f)f.style.display='none';}
 function jyEnd(body,html){const d=document.createElement('div');d.className='card c';d.style.cssText='margin-top:8px;animation:pp .6s';d.innerHTML=html;$('jyB').innerHTML='';$('jyB').appendChild(d);dnHearts&&dnHearts();sfx('fanfare');}
 function jyTube(S,pts,r,col,op){const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));mAdd(new THREE.TubeGeometry(c,60,r,8,false),MS(col,op?{transparent:true,opacity:op}:{}),0,0,0,S);return c;}
 function jyMove(J,obj,curve,dur,done){let t=0;const f=dt=>{t+=dt/dur;const p=curve.getPointAt(Math.min(1,t));obj.position.copy(p);if(t>=1){J.upd.splice(J.upd.indexOf(f),1);done&&done();}};J.upd.push(f);}
@@ -7744,7 +7766,7 @@ ${V&&!V.done?`<div class="card" style="border:3px solid #7a5bd6;padding:10px"><d
 ${TW.mine?(V.my?`<div class="card c" style="background:#e3f8ea">✅ 투표했어요: ${V.my.filter(Boolean).map((id,i)=>['🥇','🥈','🥉'][i]+' '+pjName(id)).join(' ')}</div>`
 :`<div class="small c">👆 하고 싶은 사업을 순서대로 <b>3개</b> 눌러요 (1순위 3점 · 2순위 2점 · 3순위 1점)</div><div style="text-align:center;font-size:18px;margin:4px 0">${[0,1,2].map(i=>['🥇','🥈','🥉'][i]+' '+(twPick[i]?pjName(twPick[i]):'…')).join(' &nbsp; ')}</div>
 <button class="cta" onclick="twVote()"><div class="big">🗳️ 투표하기</div></button>`):'<div class="small c">다른 반 마을 투표는 볼 수만 있어요</div>'}</div>`
-:V&&V.done&&V.got&&V.got.length?`<div class="card c" style="background:#e3f8ea">🎉 지난 투표 결과로 <b>${V.got.map(pjName).join(', ')}</b>을(를) 지었어요!<button class="btn" style="margin-top:6px" onclick="pjGo('${V.got[0]}',true)">🎉 지도에서 준공식 보기</button></div>`
+:V&&V.done&&V.got&&V.got.length?`<div class="card c" style="background:#e3f8ea">🎉 지난 투표 결과로 <b>${V.got.map(pjName).join(', ')}</b>을(를) 지었어요!<button class="btn" style="margin-top:6px" onclick="pjGo('${V.got[0]}',false)">🎉 지도에서 준공식 보기</button></div>`
 :`<div class="card c" style="font-size:16px">🗳️ 금고에 🐟${TW.voteMin} 이상 모이면 투표가 열려요<div class="bar" style="height:14px;margin-top:6px"><i style="width:${Math.min(100,TW.treasury/TW.voteMin*100)}%;background:linear-gradient(90deg,#ffd54f,#7a5bd6)"></i></div></div>`}
 ${(TW.built||[]).length?`<div class="card" style="padding:10px;background:#fffdf3"><div class="h c" style="font-size:18px">🧾 우리 세금이 쓰인 곳</div>${TW.built.map(b=>{const P=(TW.projects||[]).find(x=>x.id===b.id)||{},I=PJ_INFO[b.id]||['🏗️',b.id,0];return`<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed #ddd"><span style="font-size:30px">${I[0]}</span><b style="flex:1;font-size:16px">${I[1]}</b><span style="font-weight:800">💰 🐟${P.cost||I[2]}</span><button class="ib" onclick="pjGo('${b.id}')">📍 보기</button></div>`;}).join('')}<div class="small c" style="margin-top:4px">📍를 누르면 지도에서 바로 보여요</div></div>`:''}
 <div class="h c">🏗️ 마을 사업</div>
